@@ -1,0 +1,71 @@
+#!/bin/bash
+self_dir="$(dirname "$0")"
+project_dir="$(cd "$self_dir/.." && pwd)"
+
+# `--cx`/`--ctx`/`--context <name>` (or `=<name>`) selects the compose
+# context the same way direnv's COMPOSE_CONTEXT does, for shells without
+# direnv. The flag is consumed here — everything else is passed through to
+# compose untouched, and its own arguments keep their order.
+args=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+    --ctx | --context | --cx)
+        # A `-`-prefixed word is the next flag, not a context name: without
+        # this the flag is swallowed as the value and compose runs bare.
+        case "${2-}" in
+        "" | -*)
+            echo "$1 needs a context name" >&2
+            exit 1
+            ;;
+        esac
+        export COMPOSE_CONTEXT="$2"
+        shift 2
+        ;;
+    --ctx=* | --context=* | --cx=*)
+        if [ -z "${1#*=}" ]; then
+            echo "${1%%=*} needs a context name" >&2
+            exit 1
+        fi
+        export COMPOSE_CONTEXT="${1#*=}"
+        shift
+        ;;
+    --no-override)
+        # Clear the declared override tiers — what a second instance of
+        # the stack (a worktree beside the main tree) needs, since those
+        # files pin daemon-global names and addresses. Set-but-empty beats
+        # the context env files: they fill only unset variables.
+        export COMPOSE_CTX_OVERRIDES=""
+        shift
+        ;;
+    --env)
+        # Print what this invocation resolves to instead of running
+        # compose — the answer to "which files/profiles am I about to act
+        # on", and the flags above are honoured, so `--env --cx x
+        # --no-override` shows that combination.
+        show_env=1
+        shift
+        ;;
+    *)
+        args+=("$1")
+        shift
+        ;;
+    esac
+done
+
+export_compose_file="$project_dir/docker/export-compose-env.sh"
+compose_export="$($export_compose_file)"
+
+if [ -n "${show_env:-}" ]; then
+    eval "$compose_export"
+    for var in COMPOSE_CONTEXT COMPOSE_PROJECT_NAME COMPOSE_FILE \
+        COMPOSE_PROFILES COMPOSE_ENV_FILES COMPOSE_CTX_OVERRIDES; do
+        if [ -n "${!var}" ]; then
+            echo "${var}=${!var}"
+        else
+            echo "# ${var} unset"
+        fi
+    done
+else
+    eval "$compose_export"
+    docker compose "${args[@]}"
+fi

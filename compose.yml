@@ -1,0 +1,32 @@
+# TEMPLATE: replace `app` (here and in docker/examples/*) with the project's
+# default stack name.
+name: ${COMPOSE_PROJECT_NAME:-app}
+
+# Single-instance conveniences — fixed container names, a pinned subnet, a
+# DNS server's address — deliberately live in the local tier (see
+# docker/examples/compose.local.yml), not here: they are global to the
+# docker daemon, so baking them in would stop two checkouts (a worktree
+# beside the main tree) from running this stack at once.
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DKR_POSTGRES_DB:-app}
+      POSTGRES_USER: ${DKR_POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${DKR_POSTGRES_PASSWORD:-app}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U ${DKR_POSTGRES_USER:-app} -d ${DKR_POSTGRES_DB:-app}
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # TEMPLATE: add the project's services here. A separate stack gets its own
+  # context: a `compose.<ctx>.yml` (+ optional `compose.<ctx>.env`) beside
+  # this file, selected with `docker/compose --cx <ctx>`.
+
+volumes:
+  postgres-data:

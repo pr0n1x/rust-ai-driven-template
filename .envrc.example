@@ -1,0 +1,9 @@
+# install direnv, then copy or symlink this file to .envrc in the project
+# root.
+
+# manage COMPOSE_CTX_* here
+source docker/compose.envrc
+# the shared agent-browser window (headed, own profile, sandbox workaround)
+source envrc/browser.envrc
+
+# TEMPLATE: project-specific host-side env below (DATABASE_URL, RUST_LOG, …)
