@@ -2,10 +2,6 @@
 .vscode
 /target
 
-# Scratch space; also holds workdir/ssl/ — the repo carries the cert
-# recipes (just/cert.just), never a key or certificate.
-/workdir/
-
 # direnv: only the example is tracked.
 /.envrc
 
@@ -14,6 +10,11 @@
 *.env
 !*.example.env
 !*.dist.env
+.env
+!.env.example
+!.env.example.*
+!.env.dist
+!.env.dist.*
 
 # The discovered/declared compose tiers are personal to a checkout.
 /docker-compose.override.yml
@@ -32,3 +33,17 @@
 /compose.local.yaml
 /compose.*.local.yml
 /compose.*.local.yaml
+
+# Scratch space; also holds workdir/ssl/ — the repo carries the cert
+# recipes (just/cert.just), never a key or certificate.
+/workdir/*
+!/workdir/backups
+/workdir/backups/*
+!/workdir/ssh
+/workdir/ssh/*
+!/workdir/ssl
+/workdir/ssl/local/*
+/workdir/ssl/public/*
+
+!.gitignore
+!.gitkeep
