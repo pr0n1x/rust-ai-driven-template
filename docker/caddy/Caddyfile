@@ -1,0 +1,28 @@
+# Reverse proxy for the default stack's hand-managed names —
+# docker/dns/Corefile resolves them to this service, defined in
+# compose.yml.
+#
+# TLS comes from the local CA in workdir/ssl/local/ (gitignored), mounted
+# at /ssl read-only:
+#
+#     just cert-root          # once; then install workdir/ssl/local/rootCA.pem
+#     just cert app.test      # SAN covers app.test + *.app.test
+#
+# The certificate must exist BEFORE caddy starts — it refuses a vhost
+# whose cert files are missing. And editing this file needs the container
+# *recreated*, not reloaded: it is bind-mounted as a single file, so an
+# editor that writes a replacement leaves the running container on the old
+# inode (see docs/dev-runtime.md).
+#
+# TEMPLATE: name each upstream once as a snippet and import it per vhost,
+# so two domains for one service cannot drift apart; add a matching exact
+# rewrite in docker/dns/Corefile for every vhost. Example:
+#
+#(api) {
+#	reverse_proxy api:8080
+#}
+#
+#api.app.test {
+#	tls /ssl/local/app.test.crt /ssl/local/app.test.key
+#	import api
+#}

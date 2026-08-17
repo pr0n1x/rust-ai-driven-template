@@ -19,4 +19,5 @@ help:
 
 import 'just/rust.just'
 import 'just/compose.just'
+import 'just/dns.just'
 import 'just/cert.just'

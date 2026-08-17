@@ -4,9 +4,9 @@ name: ${COMPOSE_PROJECT_NAME:-app}
 
 # Single-instance conveniences — fixed container names, a pinned subnet, a
 # DNS server's address — deliberately live in the local tier (see
-# docker/examples/compose.local.yml), not here: they are global to the
-# docker daemon, so baking them in would stop two checkouts (a worktree
-# beside the main tree) from running this stack at once.
+# compose.local.dist.yml), not here: they are global to the docker daemon,
+# so baking them in would stop two checkouts (a worktree beside the main
+# tree) from running this stack at once.
 
 services:
   postgres:
@@ -23,6 +23,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # The reverse proxy for the zone's hand-managed names (see
+  # docs/dev-runtime.md). It publishes no ports: where the `.test` zone is
+  # bound the names resolve straight to the container, and a host that must
+  # serve the outside world uncomments the publication in its local tier.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./workdir/ssl:/ssl:ro
 
   # TEMPLATE: add the project's services here. A separate stack gets its own
   # context: a `compose.<ctx>.yml` (+ optional `compose.<ctx>.env`) beside

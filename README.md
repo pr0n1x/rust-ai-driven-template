@@ -14,11 +14,18 @@ project-agnostic conventions extracted into ready-to-copy files, with
 | `.claude/settings.json`, `.claude/hooks/worktree-sibling-create.sh` | `WorktreeCreate` hook: Claude Code worktrees land in the sibling `<project>-worktrees/`, folder named after the branch (`task-NNN/<slug>` → `task-NNN-<slug>`). |
 | `agents/compose.md` | Situational guide: the compose dev environment and building/deploying. |
 | `agents/browser.md`, `envrc/browser.envrc` | Situational guide + direnv fragment for the shared `agent-browser` window (headed, persistent profile, NSS trust, CDP caveats). |
-| `compose.yml` | Base compose skeleton — no single-instance config; contexts add `compose.<ctx>.yml` beside it. |
+| `docs/dev-runtime.md` | Reference: the build pipeline, compose contexts/tiers, the `.test` zone + local TLS, the justfile layout. |
+| `docs/rest-api.md` | Reference: the spec-first (OpenAPI → `rust-axum`) convention for machine-facing HTTP services. |
+| `compose.yml` | Base compose skeleton (postgres + caddy) — no single-instance config; contexts add `compose.<ctx>.yml` beside it. |
+| `compose.local.dist.yml` | The local tier to copy to gitignored `compose.local.yml`: CoreDNS sidecar on a pinned subnet, container names, caddy port publication. |
 | `docker/compose`, `docker/export-compose-env.sh` | The context-switching wrapper: `--cx <ctx>` resolves compose files, env files, profiles and project name per context. |
 | `docker/compose-completion.bash`, `docker/compose.envrc`, `.envrc.example` | Shell completion and the direnv hookup for the wrapper. |
-| `docker/examples/` | Tracked examples of the gitignored personal files: `context.env` (context + override tiers) and the local tier (`compose.local.yml`). |
+| `docker/examples/` | Tracked example of the gitignored `context.env` (context + override-tier declaration). |
+| `docker/*.dockerfile`, `docker/docker-entrypoint.sh` | The build pipeline: alpine/gnu/scratch production builds keyed by `EXECUTABLE_NAME`, gnu-runtime/gnu-prebuilt for the host-built dev loop. |
+| `docker/dns/Corefile`, `docker/caddy/Caddyfile` | The `<ctx>.test` zone as a CoreDNS rewrite table, and the TLS-terminating reverse-proxy skeleton it points at. |
+| `docker/windows/` | NRPT scripts behind the `*-win` DNS recipes (untested). |
 | `just/compose.just` | `dc-up`/`dc-down`/`dc-wipe`/`dc-context` recipes, all through the wrapper. |
+| `just/dns.just` | `bind`/`unbind`/`dns-status` — route the active context's `.test` zone through the CoreDNS sidecar. |
 | `just/cert.just` | Local dev CA with X.509 nameConstraints: `cert-root`, `cert <zone>.test` (wildcard leaf), `cert-trust` (system store), `cert-trust-nss` (browser stores). |
 | `js/package.json`, `js/pnpm-workspace.yaml`, `js/turbo.json`, `js/biome.json` | pnpm + turbo + biome workspace roots matching the JS rules. |
 | `js/packages/typescript-config/` | The shared `@repo/typescript-config` bases (`base`, `nextjs`, `react-library`). |

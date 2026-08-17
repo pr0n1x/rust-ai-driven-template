@@ -13,7 +13,8 @@
 - **Compose files are tiered**, merged left to right (last wins):
   `compose.<ctx>.yml` → `.local.yml` → `$COMPOSE_CTX_OVERRIDES` →
   `.override.yml`. The local and override files are gitignored and
-  personal; keep a tracked `docker/examples/*.yml` to copy from.
+  personal; keep a tracked `*.dist.yml` to copy from
+  (`compose.local.dist.yml`).
 - **Never put single-instance config in a base compose file** — fixed
   `container_name`, a pinned subnet, a DNS server's address. It is global to
   the docker daemon, so it stops a second checkout (a worktree) from running

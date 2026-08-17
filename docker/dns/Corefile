@@ -1,0 +1,51 @@
+# CoreDNS for the compose project. Two zones:
+#
+# TEMPLATE: replace `app.test` with the project's zone — `<ctx>.test`,
+# where <ctx> is the compose context (the default stack's name for the
+# default context). A second context gets its own Corefile.<ctx> beside
+# this one, mounted by that context's local tier.
+#
+# - `app.test` is the routing domain the host (and containers, if they
+#   opt in) queries to reach the stack by name. `.test` is reserved for
+#   exactly this use (RFC 6761); `.local` belongs to mDNS. The third-level
+#   names are hand-managed here: `postgres` resolves to its container
+#   directly, a reverse proxy's vhosts to the proxy. Every compose
+#   service stays reachable directly under the automatic `svc` branch
+#   (e.g. `dig postgres.svc.app.test`).
+# - The catch-all serves /etc/hosts, then falls through to the embedded
+#   resolver, then to a public resolver — used by containers that point
+#   directly at this service for general DNS.
+#
+# Everything forwards to Docker's embedded resolver on 127.0.0.11, which
+# already knows every compose service's address on this network — nothing
+# here pins an address.
+
+app.test {
+    cache
+    # The embedded resolver knows compose services only as bare labels
+    # (e.g. `caddy`, `postgres`), so each query is rewritten to one before
+    # forwarding; `answer auto` restores the original FQDN in the response.
+    # Hand-managed exact rewrites go ahead of the suffix rewrite — a name
+    # is hand-managed only when it must point somewhere other than its own
+    # container (a vhost behind caddy) or is the target of host-run
+    # tooling, as `postgres` is.
+    # TEMPLATE: one exact rewrite per caddy vhost, e.g.:
+    #rewrite name exact api.app.test. caddy. answer auto
+    rewrite name exact postgres.app.test. postgres. answer auto
+    # The automatic branch: any service, one level down.
+    rewrite name suffix .svc.app.test. . answer auto
+    forward . 127.0.0.11
+    errors
+    log
+}
+
+. {
+    cache
+    hosts /etc/hosts . {
+        fallthrough
+    }
+    forward . 127.0.0.11
+    forward . 8.8.8.8
+    errors
+    log
+}

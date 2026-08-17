@@ -6,4 +6,8 @@ source docker/compose.envrc
 # the shared agent-browser window (headed, own profile, sandbox workaround)
 source envrc/browser.envrc
 
-# TEMPLATE: project-specific host-side env below (DATABASE_URL, RUST_LOG, …)
+# TEMPLATE: project-specific host-side env below (DATABASE_URL, RUST_LOG, …).
+# Derive host-side URLs from the context's `.test` zone (see
+# docs/dev-runtime.md), e.g.:
+#db_ctx="${COMPOSE_CONTEXT:-app}"
+#export DATABASE_URL="postgres://app:app@postgres.${db_ctx}.test/${db_ctx}"
