@@ -125,6 +125,14 @@ to copy from. `--no-override` clears the variable
 (set-but-empty beats the context env files, which fill only unset ones),
 and `$COMPOSE_CTX_ENV_FILES` stays the strongest env layer.
 
+An override file's name can collide with a context's: `compose.local.yml`
+also reads as `compose.<ctx>.yml` for a context named `local`, so `--cx
+local` would resolve the override file as that context's *base* file — a
+near-empty stack under the project `<base>-local`, with `compose.local.env`
+as its env file. The resolver rejects `local` and `override` as context
+names outright (a stderr note, then the default path); it knows only those
+two words, so never give an override file and a context the same name.
+
 - **Base file** — everything that is true of the stack anywhere. It must carry
   **no single-instance config**: no fixed `container_name`, no pinned subnet, no
   DNS server address. Those are global to the docker daemon, so baking them in

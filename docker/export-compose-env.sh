@@ -99,6 +99,19 @@ if [ "$COMPOSE_CONTEXT" = "" ] && [ -f "$project_dir/context.env" ]; then
   fi
 fi
 
+# An override file's name can collide with a context's: `--cx local`
+# on a checkout carrying `compose.local.yml` would resolve that
+# override file as the base file of a context named `local` — a
+# near-empty stack under a new project name. Guarded here, once the
+# context is settled from either source. Only these two words are
+# known; an override file named like a context collides the same way.
+case "$COMPOSE_CONTEXT" in
+local | override)
+  echo "context '${COMPOSE_CONTEXT}' ignored: '${COMPOSE_CONTEXT}' names override files, not a context — using the default stack" >&2
+  COMPOSE_CONTEXT=""
+  ;;
+esac
+
 # The <base> of every project name below is settled up front the same
 # way: from the environment or, failing that, the root `context.env`.
 # Only the root file, because the base is a per-checkout identity, not
