@@ -49,13 +49,13 @@ or an unknown command is forwarded to `/app/${EXECUTABLE_NAME}`; anything else
 
 A **context** is a name — `app` (the default) or a second stack, `beta` say —
 that selects a compose file, an env file, a profile and a project name in one
-move. `docker/export-compose-env.sh` resolves it; everything else drives that
-script.
+move. `docker/export-compose-env.sh` — the context resolver — computes it;
+everything else drives that script.
 
 **Always go through `docker/compose`**, never a bare `docker compose`. The
-wrapper evals the resolver itself and forwards every remaining argument, so the
-same namespacing applies in a script, in CI, or in any shell where `.envrc` was
-never loaded:
+wrapper evals the context resolver itself and forwards every remaining
+argument, so the same namespacing applies in a script, in CI, or in any shell
+where `.envrc` was never loaded:
 
 ```sh
 docker/compose --cx beta up -d
@@ -69,12 +69,12 @@ docker/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
 | `--no-override` | clear `COMPOSE_CTX_OVERRIDES` — run the base stack alone |
 | `--env` | print what the invocation resolves to and run nothing |
 
-`source docker/compose-completion.bash` adds context / subcommand / service
-completion.
+`source docker/compose-completion.bash` from your shell rc adds context /
+subcommand / service completion and the `dok` shorthand.
 
 For an interactive shell, copy or symlink `.envrc.example` to `.envrc` and run
-`direnv allow`: it exports the `COMPOSE_CTX_*` knobs by sourcing
-`docker/compose.envrc` (which evals the resolver) and the completion.
+`direnv allow`: it sources `docker/compose.envrc`, which evals the context
+resolver.
 
 direnv is optional, though: gitignored `context[.<ctx>].env` files carry
 the same configuration for shells without it. A `COMPOSE_CONTEXT=` line in
@@ -97,10 +97,10 @@ from the files is re-exported into the calling shell.
 - the context name as a compose profile.
 
 A context with **no compose file of its own** is just another name for the
-default stack: the resolver drops it and takes the default path, warning on
-stderr unless the name is the default stack's own. `$COMPOSE_CTX_FORCE_FILES`,
-`$COMPOSE_CTX_PROFILES` and `$COMPOSE_CTX_ENV_FILES` are per-shell escape
-hatches on top.
+default stack: the context resolver drops it and takes the default path,
+warning on stderr unless the name is the default stack's own.
+`$COMPOSE_CTX_FORCE_FILES`, `$COMPOSE_CTX_PROFILES` and
+`$COMPOSE_CTX_ENV_FILES` are per-shell escape hatches on top.
 
 ### The file tiers
 
@@ -129,9 +129,9 @@ An override file's name can collide with a context's: `compose.local.yml`
 also reads as `compose.<ctx>.yml` for a context named `local`, so `--cx
 local` would resolve the override file as that context's *base* file — a
 near-empty stack under the project `<base>-local`, with `compose.local.env`
-as its env file. The resolver rejects `local` and `override` as context
-names outright (a stderr note, then the default path); it knows only those
-two words, so never give an override file and a context the same name.
+as its env file. The context resolver rejects `local` and `override` as
+context names outright (a stderr note, then the default path); it knows only
+those two words, so never give an override file and a context the same name.
 
 - **Base file** — everything that is true of the stack anywhere. It must carry
   **no single-instance config**: no fixed `container_name`, no pinned subnet, no
