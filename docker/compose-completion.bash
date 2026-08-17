@@ -1,5 +1,5 @@
 # Bash completion for `docker/compose` (the context-selecting wrapper),
-# plus the `dk` shorthand for it.
+# plus the `dok` shorthand for it.
 #
 #   source docker/compose-completion.bash
 #
@@ -33,7 +33,7 @@ _compose_ctx() {
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD - 1]}"
     # The wrapper lives in <root>/docker/, so contexts sit one level up;
-    # for the bare `dk` word the root is the working directory itself.
+    # for the bare `dok` word the root is the working directory itself.
     case "${COMP_WORDS[0]}" in
     */*) root="$(cd "$(dirname "${COMP_WORDS[0]}")/.." 2>/dev/null && pwd)" || root="." ;;
     *) root="$PWD" ;;
@@ -107,11 +107,11 @@ _compose_ctx() {
     esac
 }
 
-complete -F _compose_ctx docker/compose ./docker/compose dk
+complete -F _compose_ctx docker/compose ./docker/compose dok
 
 # The repo's context-selecting wrapper when the working directory has one,
 # plain `docker compose` anywhere else.
-dk() {
+dok() {
     if [ -x docker/compose ]; then
         docker/compose "$@"
     else
