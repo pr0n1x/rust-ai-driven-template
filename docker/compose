@@ -57,8 +57,8 @@ compose_export="$($export_compose_file)"
 
 if [ -n "${show_env:-}" ]; then
     eval "$compose_export"
-    for var in COMPOSE_CONTEXT COMPOSE_PROJECT_NAME COMPOSE_FILE \
-        COMPOSE_PROFILES COMPOSE_ENV_FILES COMPOSE_CTX_OVERRIDES; do
+    for var in COMPOSE_CONTEXT_BASE COMPOSE_CONTEXT COMPOSE_PROJECT_NAME \
+        COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES COMPOSE_CTX_OVERRIDES; do
         if [ -n "${!var}" ]; then
             echo "${var}=${!var}"
         else
