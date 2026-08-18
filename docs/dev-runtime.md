@@ -98,8 +98,12 @@ from the files is re-exported into the calling shell.
 
 A context with **no compose file of its own** is just another name for the
 default stack: the context resolver drops it and takes the default path,
-warning on stderr unless the name is the default stack's own.
-`$COMPOSE_CTX_FORCE_FILES`, `$COMPOSE_CTX_PROFILES` and
+warning on stderr unless the name is the default stack's own. The name
+`default` is reserved as the explicit spelling for the default stack:
+`--cx default` selects it even where a `COMPOSE_CONTEXT=` pin in
+`context.env` would otherwise choose — or where base = context, a
+`compose.<base>.yml` having turned the stack's own name into a real
+context of its own. `$COMPOSE_CTX_FORCE_FILES`, `$COMPOSE_CTX_PROFILES` and
 `$COMPOSE_CTX_ENV_FILES` are per-shell escape hatches on top.
 
 ### The file tiers

@@ -11,6 +11,8 @@
 
 _compose_ctx_contexts() {
     local dir="$1" file base
+    # `default` is the resolver's reserved spelling for the default stack.
+    printf 'default\n'
     for file in "$dir"/compose.*.yml "$dir"/compose.*.yaml \
         "$dir"/docker-compose.*.yml "$dir"/docker-compose.*.yaml; do
         [ -e "$file" ] || continue

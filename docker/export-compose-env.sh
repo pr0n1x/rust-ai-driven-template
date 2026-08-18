@@ -21,7 +21,11 @@
 #
 # The DEFAULT stack is the empty context: [docker-]compose.ya?ml,
 # <stem>.env, the bare <base>, COMPOSE_CTX_PROFILES alone. A named
-# context without a compose file of its own falls back to it.
+# context without a compose file of its own falls back to it, and the
+# reserved name `default` selects it explicitly — the escape when a
+# `context.env` pin would otherwise choose, or when base = context: a
+# `compose.<base>.ya?ml` exists, so the stack's own name resolves as a
+# real context instead of the default stack.
 #
 # The COMPOSE_CTX_* knobs arrive from the environment or from
 # `context[.<ctx>].env` (docker/examples/ has a commented copy); the
@@ -99,13 +103,23 @@ if [ "$COMPOSE_CONTEXT" = "" ] && [ -f "$project_dir/context.env" ]; then
   fi
 fi
 
-# An override file's name can collide with a context's: `--cx local`
-# on a checkout carrying `compose.local.yml` would resolve that
-# override file as the base file of a context named `local` — a
-# near-empty stack under a new project name. Guarded here, once the
-# context is settled from either source. Only these two words are
-# known; an override file named like a context collides the same way.
+# Reserved context names, settled from either source above.
+#
+# `default` selects the default stack explicitly. The empty string
+# cannot spell that: the wrapper rejects an empty --cx, and an empty
+# environment value is what lets the context.env pin apply — so a word
+# has to. Cleared here, after the pin, it overrides one.
+#
+# `local`/`override` name override files, and an override file's name
+# can collide with a context's: `--cx local` on a checkout carrying
+# `compose.local.yml` would resolve that override file as the base
+# file of a context named `local` — a near-empty stack under a new
+# project name. Only these two words are known; an override file named
+# like a context collides the same way.
 case "$COMPOSE_CONTEXT" in
+default)
+  COMPOSE_CONTEXT=""
+  ;;
 local | override)
   echo "context '${COMPOSE_CONTEXT}' ignored: '${COMPOSE_CONTEXT}' names override files, not a context — using the default stack" >&2
   COMPOSE_CONTEXT=""
