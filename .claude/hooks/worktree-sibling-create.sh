@@ -39,4 +39,10 @@ else
     git worktree add -b "$branch" "$dir" >&2
 fi
 
+# A worktree starts without submodules, and the compose wrapper is a link
+# into one (stack/compose -> context/compose): initialise it here so the
+# stack recipes work in the worktree. Non-fatal — Rust work needs no stack.
+git -C "$dir" submodule update --init -- stack/context >&2 ||
+    echo "WorktreeCreate hook: stack/context not initialised — run git submodule update --init in $dir" >&2
+
 echo "$dir"

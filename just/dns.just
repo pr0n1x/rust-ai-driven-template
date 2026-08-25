@@ -6,7 +6,7 @@
 # (compose.local.dist.yml) — a checkout without one has no CoreDNS at any
 # fixed address.
 #
-# Zone layout (see docker/dns/Corefile): every compose service sits under
+# Zone layout (see stack/dns/Corefile): every compose service sits under
 # `<svc>.svc.<zone>`, `postgres.<zone>` resolves to its container, and the
 # hand-managed vhosts resolve to the caddy reverse proxy.
 
@@ -139,32 +139,32 @@ _wsl-precheck:
 # Add an NRPT rule routing this context's `.test` zone to its CoreDNS on the Windows host (UAC prompt; from WSL2).
 [linux]
 bind-win: _wsl-precheck
-    @script=$(wslpath -w {{justfile_directory()}}/docker/windows/dns-bind.ps1); \
+    @script=$(wslpath -w {{justfile_directory()}}/stack/windows/dns-bind.ps1); \
         echo "Triggering elevated PowerShell (UAC will prompt)..."; \
         powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '$script', '-Namespace', '.{{dns_domain}}', '-DnsServer', '{{dns_win_addr}}'"
 
 # Remove this context's `.test` NRPT rule on the Windows host (UAC prompt; from WSL2).
 [linux]
 unbind-win: _wsl-precheck
-    @script=$(wslpath -w {{justfile_directory()}}/docker/windows/dns-unbind.ps1); \
+    @script=$(wslpath -w {{justfile_directory()}}/stack/windows/dns-unbind.ps1); \
         echo "Triggering elevated PowerShell (UAC will prompt)..."; \
         powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '$script', '-Namespace', '.{{dns_domain}}'"
 
 # Show this context's `.test` NRPT rules on the Windows host (no admin; from WSL2).
 [linux]
 dns-status-win: _wsl-precheck
-    @script=$(wslpath -w {{justfile_directory()}}/docker/windows/dns-status.ps1); \
+    @script=$(wslpath -w {{justfile_directory()}}/stack/windows/dns-status.ps1); \
         powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" -Namespace '.{{dns_domain}}'
 
 # Native Windows variants of the same operations.
 [windows]
 bind:
-    powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '{{justfile_directory()}}\docker\windows\dns-bind.ps1', '-Namespace', '.{{dns_domain}}', '-DnsServer', '{{dns_win_addr}}'"
+    powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '{{justfile_directory()}}\stack\windows\dns-bind.ps1', '-Namespace', '.{{dns_domain}}', '-DnsServer', '{{dns_win_addr}}'"
 
 [windows]
 unbind:
-    powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '{{justfile_directory()}}\docker\windows\dns-unbind.ps1', '-Namespace', '.{{dns_domain}}'"
+    powershell.exe -NoProfile -Command "Start-Process powershell.exe -Wait -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '{{justfile_directory()}}\stack\windows\dns-unbind.ps1', '-Namespace', '.{{dns_domain}}'"
 
 [windows]
 dns-status:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{justfile_directory()}}\docker\windows\dns-status.ps1" -Namespace '.{{dns_domain}}'
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{justfile_directory()}}\stack\windows\dns-status.ps1" -Namespace '.{{dns_domain}}'

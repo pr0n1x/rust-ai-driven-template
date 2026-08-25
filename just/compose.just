@@ -2,9 +2,9 @@
 # recipes.
 
 # Every compose call goes through the wrapper: it resolves the context's
-# compose files, env file, profiles and project name (docker/compose --env
+# compose files, env file, profiles and project name (stack/compose --env
 # shows what), so a recipe can't act on the wrong stack or depend on direnv.
-compose := justfile_directory() / "docker/compose"
+compose := justfile_directory() / "stack/compose"
 
 # The active compose context (set by direnv or context.env via
 # COMPOSE_CONTEXT, the same variable that selects the compose file). The
@@ -28,7 +28,7 @@ dc-down: (_dc-down compose_context)
 # Stop the stack and delete its volumes.
 dc-wipe: (_dc-wipe compose_context)
 
-# The compose variables come straight from the wrapper (`docker/compose
+# The compose variables come straight from the wrapper (`stack/compose
 # --env`), so this can't drift from what the recipes actually run with.
 # Show the active compose context and what it resolves to.
 dc-context:

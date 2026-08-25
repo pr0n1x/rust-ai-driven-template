@@ -5,7 +5,7 @@
      default stack serves `app.test`. Replace both, and adjust the service
      examples to the project's real services. -->
 
-The shared local plumbing under `docker/` and `just/`: a **multi-target Rust
+The shared local plumbing under `stack/` and `just/`: a **multi-target Rust
 build pipeline**, a **context-keyed compose workflow**, and the **name + TLS
 layer** (CoreDNS, Caddy, a local CA) that makes the stack reachable from the
 host as `https://<vhost>.app.test/` rather than a port number. Together they
@@ -49,18 +49,21 @@ or an unknown command is forwarded to `/app/${EXECUTABLE_NAME}`; anything else
 
 A **context** is a name — `app` (the default) or a second stack, `beta` say —
 that selects a compose file, an env file, a profile and a project name in one
-move. `docker/export-compose-env.sh` — the context resolver — computes it;
-everything else drives that script.
+move. `stack/context/export.env.sh` — the context resolver — computes it;
+everything else drives that script. It lives in `stack/context/`, the
+[stacx](https://github.com/pr0n1x/stacx) git submodule that `stack/compose`
+links into — `git submodule update --init` after a fresh clone or in a new
+worktree.
 
-**Always go through `docker/compose`**, never a bare `docker compose`. The
+**Always go through `stack/compose`**, never a bare `docker compose`. The
 wrapper evals the context resolver itself and forwards every remaining
 argument, so the same namespacing applies in a script, in CI, or in any shell
 where `.envrc` was never loaded:
 
 ```sh
-docker/compose --cx beta up -d
-docker/compose --cx beta ps
-docker/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
+stack/compose --cx beta up -d
+stack/compose --cx beta ps
+stack/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
 ```
 
 | Flag | Effect |
@@ -69,11 +72,11 @@ docker/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
 | `--no-override` | clear `COMPOSE_CTX_OVERRIDES` — run the base stack alone |
 | `--env` | print what the invocation resolves to and run nothing |
 
-`source docker/compose-completion.bash` from your shell rc adds context /
+`source stack/context/completion.bash` from your shell rc adds context /
 subcommand / service completion and the `dok` shorthand.
 
 For an interactive shell, copy or symlink `.envrc.example` to `.envrc` and run
-`direnv allow`: it sources `docker/compose.envrc`, which evals the context
+`direnv allow`: it sources `stack/context/envrc`, which evals the context
 resolver.
 
 direnv is optional, though: gitignored `context[.<ctx>].env` files carry
@@ -147,7 +150,7 @@ those two words, so never give an override file and a context the same name.
 - **Override tier** — what must win: a swapped image, a `!reset` service.
 
 A parallel instance (a worktree beside the main checkout) therefore runs with
-`docker/compose --no-override --cx <ctx> up -d`. Because container names come
+`stack/compose --no-override --cx <ctx> up -d`. Because container names come
 from a tier that may be absent, **resolve containers by compose label, not by
 name** — `--filter label=com.docker.compose.project=…` plus
 `--filter label=com.docker.compose.service=…`.
@@ -170,7 +173,7 @@ for exactly this (RFC 6761); `.local` belongs to mDNS.
 | `<service>.svc.app.test` | that compose service's container |
 
 The zone is a **rewrite table, not a set of records**: nothing in
-`docker/dns/Corefile` pins an address. Docker's embedded resolver on
+`stack/dns/Corefile` pins an address. Docker's embedded resolver on
 `127.0.0.11` already knows every service by its bare label, so each query is
 rewritten to one and `answer auto` restores the original FQDN. The
 hand-managed third-level names are exact rewrites placed **ahead** of the
@@ -216,7 +219,7 @@ without the local tier is simply told to start the stack.
 | `just bind` | `resolvectl dns <iface> <coredns>` + `resolvectl domain <iface> ~<zone>` (sudo) |
 | `just unbind` | reverts every interface systemd-resolved shows for the zone — found through resolved, so it still works with the stack down |
 | `just dns-status` | prints the binding, then resolves every `<svc>.svc.<zone>` plus the hand-managed names |
-| `just bind-win` / `unbind-win` / `dns-status-win` | drive the Windows NRPT scripts in `docker/windows/*.ps1` from WSL2 via elevated PowerShell |
+| `just bind-win` / `unbind-win` / `dns-status-win` | drive the Windows NRPT scripts in `stack/windows/*.ps1` from WSL2 via elevated PowerShell |
 
 Under WSL2 the Linux recipes warn that they bind the distro's resolver only.
 `dns_win_addr` carries the CoreDNS address as a literal (`172.30.0.53`),
@@ -225,10 +228,10 @@ because Windows cannot ask the docker daemon.
 ## Reverse proxy
 
 A `caddy` service (`image: caddy:2`) is defined in `compose.yml`. It mounts
-`docker/caddy/Caddyfile` at `/etc/caddy/Caddyfile:ro` and
+`stack/caddy/Caddyfile` at `/etc/caddy/Caddyfile:ro` and
 `./workdir/ssl:/ssl:ro`. The shipped Caddyfile is an empty skeleton — the
 project adds a vhost per HTTP service, each with a matching exact rewrite in
-`docker/dns/Corefile`.
+`stack/dns/Corefile`.
 
 Name each upstream once as a snippet and import it per vhost, so two domains
 for one service cannot drift apart:
@@ -253,7 +256,7 @@ files are missing and crash-loops until one exists ([Local TLS](#local-tls)).
 bind-mounted as a single file, so an editor that writes a replacement (rather
 than truncating in place) leaves the running container on the old inode: the
 reload reports success, caddy logs `config is unchanged`, and the old
-certificate keeps being served. `docker/compose up -d --force-recreate caddy`
+certificate keeps being served. `stack/compose up -d --force-recreate caddy`
 — plain `up -d` is not enough either, since the service definition itself has
 not changed. A renewal, where only the certificate files change, is the case a
 reload does handle.
@@ -326,14 +329,14 @@ commit must pass.
 
 ## Windows
 
-> **Untested.** This section and the `docker/windows/` scripts / `dns-*-win`
+> **Untested.** This section and the `stack/windows/` scripts / `dns-*-win`
 > targets were authored against the documented Windows behavior but have not
 > been run on a real Windows host. Verify before relying on them.
 
 The Linux `just bind` talks to `resolvectl` against the docker bridge — neither
 exists natively on Windows. The Windows equivalent is an NRPT rule (the
 `resolvectl domain` analog); `just bind-win` / `unbind-win` / `dns-status-win`
-wrap the scripts in `docker/windows/` and drive them through elevated PowerShell
+wrap the scripts in `stack/windows/` and drive them through elevated PowerShell
 (UAC prompt). On a native-Windows `just`, the same `bind` / `unbind` /
 `dns-status` names resolve to the Windows variants. Two setups keep the per-IP,
 no-port-collision experience.
@@ -350,7 +353,7 @@ dnsTunneling=true
 
 then `wsl --shutdown`. The Windows host now shares WSL2's network namespace —
 the docker subnet is reachable from Windows directly. Inside the WSL2 distro,
-`docker/compose up -d` brings the stack up; then `just bind-win` adds the
+`stack/compose up -d` brings the stack up; then `just bind-win` adds the
 Windows NRPT rule.
 
 **This is enough for both Windows *and* the WSL2 shell.** With

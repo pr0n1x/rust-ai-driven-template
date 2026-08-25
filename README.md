@@ -18,12 +18,12 @@ project-agnostic conventions extracted into ready-to-copy files, with
 | `docs/rest-api.md` | Reference: the spec-first (OpenAPI → `rust-axum`) convention for machine-facing HTTP services. |
 | `compose.yml` | Base compose skeleton (postgres + caddy) — no single-instance config; contexts add `compose.<ctx>.yml` beside it. |
 | `compose.local.dist.yml` | The local tier to copy to gitignored `compose.local.yml`: CoreDNS sidecar on a pinned subnet, container names, caddy port publication. |
-| `docker/compose`, `docker/export-compose-env.sh` | The context-switching wrapper: `--cx <ctx>` resolves compose files, env files, profiles and project name per context. |
-| `docker/compose-completion.bash`, `docker/compose.envrc`, `.envrc.example` | Shell completion and the direnv hookup for the wrapper. |
-| `docker/examples/` | Tracked example of the gitignored `context.env` (context + override-tier declaration). |
-| `docker/*.dockerfile`, `docker/docker-entrypoint.sh` | The build pipeline: alpine/gnu/scratch production builds keyed by `EXECUTABLE_NAME`, gnu-runtime/gnu-prebuilt for the host-built dev loop. |
-| `docker/dns/Corefile`, `docker/caddy/Caddyfile` | The `<ctx>.test` zone as a CoreDNS rewrite table, and the TLS-terminating reverse-proxy skeleton it points at. |
-| `docker/windows/` | NRPT scripts behind the `*-win` DNS recipes (untested). |
+| `stack/context/` | The [stacx](https://github.com/pr0n1x/stacx) git submodule: the context-switching compose wrapper (`--cx <ctx>` resolves compose files, env files, profiles and project name per context), its resolver, direnv fragment and shell completion. `stack/compose` links to `context/compose`. |
+| `.envrc.example` | The direnv hookup: sources `stack/context/envrc`. |
+| `stack/examples/` | Tracked example of the gitignored `context.env` (context + override-tier declaration). |
+| `stack/*.dockerfile`, `stack/docker-entrypoint.sh` | The build pipeline: alpine/gnu/scratch production builds keyed by `EXECUTABLE_NAME`, gnu-runtime/gnu-prebuilt for the host-built dev loop. |
+| `stack/dns/Corefile`, `stack/caddy/Caddyfile` | The `<ctx>.test` zone as a CoreDNS rewrite table, and the TLS-terminating reverse-proxy skeleton it points at. |
+| `stack/windows/` | NRPT scripts behind the `*-win` DNS recipes (untested). |
 | `just/compose.just` | `dc-up`/`dc-down`/`dc-wipe`/`dc-context` recipes, all through the wrapper. |
 | `just/dns.just` | `bind`/`unbind`/`dns-status` — route the active context's `.test` zone through the CoreDNS sidecar. |
 | `just/cert.just` | Local dev CA with X.509 nameConstraints: `cert-root`, `cert <zone>.test` (wildcard leaf), `cert-trust` (system store), `cert-trust-nss` (browser stores). |

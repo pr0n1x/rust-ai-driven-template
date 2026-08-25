@@ -1,4 +1,4 @@
-# TEMPLATE: replace `app` (here and in docker/examples/*) with the project's
+# TEMPLATE: replace `app` (here and in stack/examples/*) with the project's
 # default stack name.
 name: ${COMPOSE_PROJECT_NAME:-app}
 
@@ -32,12 +32,12 @@ services:
     image: caddy:2
     restart: unless-stopped
     volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./stack/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./workdir/ssl:/ssl:ro
 
   # TEMPLATE: add the project's services here. A separate stack gets its own
   # context: a `compose.<ctx>.yml` (+ optional `compose.<ctx>.env`) beside
-  # this file, selected with `docker/compose --cx <ctx>`.
+  # this file, selected with `stack/compose --cx <ctx>`.
 
 volumes:
   postgres-data:

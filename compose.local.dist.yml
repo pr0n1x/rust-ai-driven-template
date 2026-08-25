@@ -15,7 +15,7 @@
 # the local tier, loaded first so the tiers above can still overrule it.
 # Skip it for a second instance (a worktree beside the main checkout):
 #
-#     docker/compose --no-override up -d
+#     stack/compose --no-override up -d
 #
 # The base stack is fully functional without any of this; docker's built-in
 # resolver already gives containers each other's service names. What the
@@ -47,7 +47,7 @@ services:
     image: coredns/coredns:latest
     container_name: ${COMPOSE_PROJECT_NAME:-app}-dns
     volumes:
-      - ./docker/dns/Corefile:/Corefile:ro
+      - ./stack/dns/Corefile:/Corefile:ro
     command: -conf /Corefile
     restart: always
     networks:

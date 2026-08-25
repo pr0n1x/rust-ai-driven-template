@@ -1,5 +1,5 @@
 # Reverse proxy for the default stack's hand-managed names —
-# docker/dns/Corefile resolves them to this service, defined in
+# stack/dns/Corefile resolves them to this service, defined in
 # compose.yml.
 #
 # TLS comes from the local CA in workdir/ssl/local/ (gitignored), mounted
@@ -16,7 +16,7 @@
 #
 # TEMPLATE: name each upstream once as a snippet and import it per vhost,
 # so two domains for one service cannot drift apart; add a matching exact
-# rewrite in docker/dns/Corefile for every vhost. Example:
+# rewrite in stack/dns/Corefile for every vhost. Example:
 #
 #(api) {
 #	reverse_proxy api:8080

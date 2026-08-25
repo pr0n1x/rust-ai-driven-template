@@ -108,7 +108,7 @@ COPY --from=builder --chown=root:root /build/artifacts/${EXECUTABLE_NAME} /app/$
 COPY --from=builder --chown=root:root /build/artifacts/bin /app/bin
 COPY --from=builder --chown=root:root /build/artifacts/assets /app/assets
 ENV EXECUTABLE_NAME=${EXECUTABLE_NAME}
-COPY --chmod=755 docker/docker-entrypoint.sh /app/docker-entrypoint.sh
+COPY --chmod=755 stack/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN sed "s/\${EXECUTABLE_NAME}/${EXECUTABLE_NAME}/g" -i /app/docker-entrypoint.sh \
     && chown root:root /app /app/${EXECUTABLE_NAME} \
     && chmod 755 /app/${EXECUTABLE_NAME} \

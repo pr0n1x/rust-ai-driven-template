@@ -1,14 +1,17 @@
 # Dev environment (docker compose)
 
-- **Always drive compose through `docker/compose`**, never raw `docker
+- **Always drive compose through `stack/compose`**, never raw `docker
   compose` or `direnv exec .`. The wrapper evals
-  `docker/export-compose-env.sh`, which resolves the compose files, env
+  `stack/context/export.env.sh`, which resolves the compose files, env
   file, profiles and project name for a *context*, so a bare `docker
   compose` silently acts on a different stack.
   - `--cx`/`--ctx`/`--context <name>` selects the context without direnv
     (`--cx <ctx>`); `--no-override` skips the declared override files;
     `--env` prints what the invocation resolves to and runs nothing.
-  - `source docker/compose-completion.bash` for context/subcommand/service
+  - `stack/context/` is the [stacx](https://github.com/pr0n1x/stacx) git
+    submodule `stack/compose` links into: `git submodule update --init`
+    after a fresh clone or in a new worktree.
+  - `source stack/context/completion.bash` for context/subcommand/service
     completion.
 - **Compose files are tiered**, merged left to right (last wins):
   `compose.<ctx>.yml` → `.local.yml` → `$COMPOSE_CTX_OVERRIDES` →
@@ -21,9 +24,9 @@
   the same stack. That config is this machine's identity for the stack, so
   it belongs in the **local tier**; the override tier above it is for what
   must win — swapped images, a `!reset` service. A parallel instance runs
-  with `docker/compose --no-override --cx <ctx> up -d`, which skips both.
+  with `stack/compose --no-override --cx <ctx> up -d`, which skips both.
   Consequently **resolve containers by compose label, not by name** —
-  through the wrapper (`docker/compose --cx <ctx> ps -q <service>`) or with
+  through the wrapper (`stack/compose --cx <ctx> ps -q <service>`) or with
   a raw `docker ps --filter label=com.docker.compose.project=… --filter
   label=com.docker.compose.service=…`.
 - **`compose.<ctx>.env` is per-machine** and gitignored: this
@@ -57,7 +60,7 @@
 - **Always pass the version explicitly when building**, and skip the
   discovered tiers:
 
-      <PROJECT>_VERSION=latest docker/compose --ctx <ctx> \
+      <PROJECT>_VERSION=latest stack/compose --ctx <ctx> \
           --no-override --profile all build --push
 
   Both parts matter. The checkout's env file pins

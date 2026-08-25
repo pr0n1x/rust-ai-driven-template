@@ -22,7 +22,7 @@ FROM runtime-base AS runtime
 ARG EXECUTABLE_NAME
 RUN if [ "${EXECUTABLE_NAME}" = "" ]; then echo "ARG EXECUTABLE_NAME is empty"; exit 1; fi
 ENV EXECUTABLE_NAME=${EXECUTABLE_NAME}
-COPY --chmod=755 docker/docker-entrypoint.sh /app/docker-entrypoint.sh
+COPY --chmod=755 stack/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN sed "s/\${EXECUTABLE_NAME}/${EXECUTABLE_NAME}/g" -i /app/docker-entrypoint.sh \
     && mkdir /app/bin \
     && (cd /app/bin && ln -s /app/${EXECUTABLE_NAME} .)

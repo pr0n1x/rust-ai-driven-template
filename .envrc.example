@@ -1,8 +1,9 @@
 # install direnv, then copy or symlink this file to .envrc in the project
 # root.
 
-# manage COMPOSE_CTX_* here
-source docker/compose.envrc
+# manage COMPOSE_CTX_* here; stack/context is the stacx git submodule
+# (`git submodule update --init` after a fresh clone or in a new worktree)
+source stack/context/envrc
 # the shared agent-browser window (headed, own profile, sandbox workaround)
 source envrc/browser.envrc
 
