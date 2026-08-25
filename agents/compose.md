@@ -2,12 +2,13 @@
 
 - **Always drive compose through `stack/compose`**, never raw `docker
   compose` or `direnv exec .`. The wrapper evals
-  `stack/context/export.env.sh`, which resolves the compose files, env
+  `stack/context/export-env.sh`, which resolves the compose files, env
   file, profiles and project name for a *context*, so a bare `docker
   compose` silently acts on a different stack.
   - `--cx`/`--ctx`/`--context <name>` selects the context without direnv
     (`--cx <ctx>`); `--no-override` skips the declared override files;
-    `--env` prints what the invocation resolves to and runs nothing.
+    `--env` (or `--export`) prints what the invocation resolves to — the
+    resolver's `export`/`unset` lines, `eval`-able — and runs nothing.
   - `stack/context/` is the [stacx](https://github.com/pr0n1x/stacx) git
     submodule `stack/compose` links into: `git submodule update --init`
     after a fresh clone or in a new worktree.

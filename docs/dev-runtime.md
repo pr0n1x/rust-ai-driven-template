@@ -49,7 +49,7 @@ or an unknown command is forwarded to `/app/${EXECUTABLE_NAME}`; anything else
 
 A **context** is a name — `app` (the default) or a second stack, `beta` say —
 that selects a compose file, an env file, a profile and a project name in one
-move. `stack/context/export.env.sh` — the context resolver — computes it;
+move. `stack/context/export-env.sh` — the context resolver — computes it;
 everything else drives that script. It lives in `stack/context/`, the
 [stacx](https://github.com/pr0n1x/stacx) git submodule that `stack/compose`
 links into — `git submodule update --init` after a fresh clone or in a new
@@ -70,7 +70,7 @@ stack/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
 |---|---|
 | `--cx` / `--ctx` / `--context <name>` | select the context without direnv (`=<name>` also works) |
 | `--no-override` | clear `COMPOSE_CTX_OVERRIDES` — run the base stack alone |
-| `--env` | print what the invocation resolves to and run nothing |
+| `--env` / `--export` | print what the invocation resolves to — the resolver's `export`/`unset` lines, `eval`-able — and run nothing |
 
 `source stack/context/completion.bash` from your shell rc adds context /
 subcommand / service completion and the `dok` shorthand.
