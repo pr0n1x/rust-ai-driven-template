@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gives the template its project name: replaces the placeholder `projname`
-# in every tracked file, in the two spellings it occurs in, and then
-# removes itself.
+# in every file git tracks or would track, in the two spellings it occurs
+# in, and then removes itself. It needs a git repository, but not a commit
+# or a staged file: a tree copied by hand and `git init`-ed is enough.
 #
 #     scripts/template-rename.sh my-service
 #
@@ -24,7 +25,11 @@ if [[ ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
 fi
 snake="${name//-/_}"
 
-cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+root=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null) || {
+    echo "not inside a git repository — run \`git init\` in the project root first" >&2
+    exit 1
+}
+cd "$root"
 self="scripts/template-rename.sh"
 
 changed=0
@@ -36,7 +41,12 @@ while IFS= read -r -d '' file; do
     grep -qI projname "$file" || continue
     sed -i -e "s/projname_/${snake}_/g" -e "s/projname/${name}/g" "$file"
     changed=$((changed + 1))
-done < <(git ls-files -z)
+done < <(git ls-files -z --cached --others --exclude-standard)
+
+if [ "$changed" -eq 0 ]; then
+    echo "no file contains the placeholder — nothing renamed; is this tree already named?" >&2
+    exit 1
+fi
 
 rm -- "$self"
 echo "Renamed the project to '$name' in $changed file(s); removed $self."
