@@ -40,7 +40,9 @@ and a table of which skill to load before which kind of work.
    It copies the committed tree into a fresh git repository, restores the
    stacx submodule, and puts the name in place of the placeholder
    `projname` (the crate, the compose project, the `<name>.test` zone, the
-   CA label).
+   CA label). A target that already holds files is refused; with
+   `--force` the script copies around them — an existing file is never
+   overwritten or renamed into, and the skipped ones are listed at the end.
 2. Start an agent **inside the new project** and ask it to initialise the
    project. The `template-init` skill resolves the `TEMPLATE` markers with
    what you tell it, replaces this README and removes itself.

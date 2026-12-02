@@ -4,6 +4,10 @@
 # in, and then removes itself. It needs a git repository, but not a commit
 # or a staged file: a tree copied by hand and `git init`-ed is enough.
 #
+# TEMPLATE_RENAME_FILES may name a file holding a NUL-separated list of
+# paths; only those are then rewritten. template-new.sh uses it so that a
+# file which was already in the target is never touched.
+#
 #     scripts/template-rename.sh my-service
 #
 #   projname   -> my-service    crate and image names, the compose project,
@@ -41,7 +45,7 @@ while IFS= read -r -d '' file; do
     grep -qI projname "$file" || continue
     sed -i -e "s/projname_/${snake}_/g" -e "s/projname/${name}/g" "$file"
     changed=$((changed + 1))
-done < <(git ls-files -z --cached --others --exclude-standard)
+done < <(if [ -n "${TEMPLATE_RENAME_FILES:-}" ]; then cat -- "$TEMPLATE_RENAME_FILES"; else git ls-files -z --cached --others --exclude-standard; fi)
 
 if [ "$changed" -eq 0 ]; then
     echo "no file contains the placeholder — nothing renamed; is this tree already named?" >&2
