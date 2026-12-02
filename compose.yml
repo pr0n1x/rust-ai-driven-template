@@ -1,33 +1,63 @@
-# TEMPLATE: replace `app` (here and in stack/examples/*) with the project's
-# default stack name.
-name: ${COMPOSE_PROJECT_NAME:-app}
+# A separate stack gets its own context: a `compose.<ctx>.yml` (+ optional
+# `compose.<ctx>.env`) beside this file, selected with `stack/compose --cx
+# <ctx>`.
+name: ${COMPOSE_PROJECT_NAME:-projname}
 
-# Single-instance conveniences — fixed container names, a pinned subnet, a
-# DNS server's address — deliberately live in the local tier (see
-# compose.local.dist.yml), not here: they are global to the docker daemon,
-# so baking them in would stop two checkouts (a worktree beside the main
-# tree) from running this stack at once.
+# Single-instance conveniences — the CoreDNS sidecar and its `.test` zone,
+# fixed container names, a pinned subnet — deliberately live in the local
+# tier (see stack/examples/compose.local.yml), not here: they are global to
+# the docker daemon, so baking them in would stop two checkouts (a worktree
+# beside the main tree) from running this stack at once.
 
 services:
-  postgres:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DKR_POSTGRES_DB:-app}
-      POSTGRES_USER: ${DKR_POSTGRES_USER:-app}
-      POSTGRES_PASSWORD: ${DKR_POSTGRES_PASSWORD:-app}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: pg_isready -U ${DKR_POSTGRES_USER:-app} -d ${DKR_POSTGRES_DB:-app}
-      interval: 5s
-      timeout: 5s
-      retries: 5
+  # TEMPLATE: the project's own services. A service built from the workspace
+  # uses one of the stack/*.dockerfile builds, keyed by EXECUTABLE_NAME; the
+  # local tier example shows how to swap in a host-built binary for a faster
+  # loop.
+  #
+  #server:
+  #  image: ${IMAGE_REGISTRY:-localhost}/projname/server:${IMAGE_TAG:-latest}
+  #  build:
+  #    context: .
+  #    dockerfile: stack/alpine.dockerfile
+  #    args: [EXECUTABLE_NAME=projname-server]
+  #  restart: unless-stopped
+  #
+  # Postgres, if the project has a
+  # database (add `postgres-data:` under `volumes:` and a hand-managed
+  # `postgres.<zone>` name in stack/dns/Corefile for host-run binaries):
+  #
+  #postgres:
+  #  image: postgres:17
+  #  restart: unless-stopped
+  #  environment:
+  #    POSTGRES_DB: ${DKR_POSTGRES_DB:-projname}
+  #    POSTGRES_USER: ${DKR_POSTGRES_USER:-projname}
+  #    POSTGRES_PASSWORD: ${DKR_POSTGRES_PASSWORD:-projname}
+  #  volumes:
+  #    - postgres-data:/var/lib/postgresql/data
+  #  healthcheck:
+  #    test: pg_isready -U ${DKR_POSTGRES_USER:-projname} -d ${DKR_POSTGRES_DB:-projname}
+  #    interval: 5s
+  #    timeout: 5s
+  #    retries: 5
 
-  # The reverse proxy for the zone's hand-managed names (see
-  # docs/dev-runtime.md). It publishes no ports: where the `.test` zone is
-  # bound the names resolve straight to the container, and a host that must
-  # serve the outside world uncomments the publication in its local tier.
+  # The reverse proxy behind the zone's hand-managed names — a vhost such
+  # as `api.projname.test` resolves here (stack/dns/Corefile), and it terminates
+  # TLS from the local CA (stack/caddy/Caddyfile).
+  #
+  # It needs its certificate first — caddy refuses a vhost whose cert files
+  # are missing, and crash-loops until one exists:
+  #
+  #     just cert-root          # once; install workdir/ssl/local/rootCA.pem
+  #     just cert projname.test
+  #
+  # workdir/ssl/ is gitignored, so every host issues its own.
+  #
+  # No published ports: where the zone is bound the names resolve straight
+  # to this container, so 80/443 answer on its own address. A host that has
+  # to serve the outside world publishes them from its local tier — also
+  # the only place that claim is safe, being global to the machine.
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -35,9 +65,7 @@ services:
       - ./stack/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./workdir/ssl:/ssl:ro
 
-  # TEMPLATE: add the project's services here. A separate stack gets its own
-  # context: a `compose.<ctx>.yml` (+ optional `compose.<ctx>.env`) beside
-  # this file, selected with `stack/compose --cx <ctx>`.
-
-volumes:
-  postgres-data:
+# No `networks:` block on purpose: compose creates a per-project default
+# bridge and picks a free subnet, so parallel checkouts don't collide. A
+# pinned subnet (needed to give CoreDNS a fixed address) belongs in the
+# local tier.

@@ -1,0 +1,36 @@
+# .dockerignore specific
+.git
+.gitignore
+.github
+docker-compose.yml
+docker-compose.yaml
+docker-compose.*.yml
+docker-compose.*.yaml
+compose.yml
+compose.yaml
+compose.*.yml
+compose.*.yaml
+stack/Dockerfile
+stack/*.dockerfile
+stack/context
+.dockerignore
+/workdir
+/docs
+/openspec
+/agents
+/.agents
+/.claude
+
+# common for .gitignore and .dockerignore
+.idea
+.vscode
+/target
+
+.envrc
+.env
+.env.*
+!.env.*.dist
+!.env.*.example
+*.env
+!*.example.env
+!*.dist.env

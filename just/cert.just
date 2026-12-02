@@ -7,13 +7,13 @@
 # One-time setup for the `.test` zones:
 #
 #     just cert-root          # then install workdir/ssl/local/rootCA.pem (below)
-#     just cert app.test
+#     just cert projname.test
 
 ssl_dir := justfile_directory() / "workdir/ssl/local"
 
 # TEMPLATE: the CA's display name — lands in the certificate subject, the
 # trust-store nickname and the system-store filename below.
-cert_ca_label := "app dev"
+cert_ca_label := "projname dev"
 
 # What this CA is allowed to sign, as X.509 nameConstraints. The `.test`
 # TLD (RFC 6761) only; add a public subtree here when a locally-signed
@@ -78,7 +78,11 @@ cert-root force="":
         | sed -n '/Name Constraints/,/^ *[A-Z]/p' | head -8
     echo "$what {{ssl_dir}}/rootCA.pem — install it in both stores:"
     echo "  just cert-trust      # system (curl, openssl, docker builds)"
-    echo "  just cert-trust-nss  # NSS: Chrome/Chromium, Firefox, Playwright"
+    echo "  just cert-trust-nss  # NSS: Chrome/Chromium, Firefox, agent-browser"
+    if [ "$what" = Re-signed ]; then
+        echo "Re-signing changes the issuer name, so every leaf signed by the old root"
+        echo "no longer chains to it — reissue each one: just cert <name>"
+    fi
 
 # The nickname both trust recipes file the CA under, so re-installing a
 # reissued root replaces the old entry instead of piling a second one up.
@@ -121,14 +125,30 @@ cert-trust-nss:
     fi
     # ~/.pki/nssdb is the shared Chromium/Chrome store (created if absent,
     # which is the usual state on a machine where no cert was ever added by
-    # hand); each Firefox profile keeps its own cert9.db beside it.
+    # hand); each Firefox profile keeps its own cert9.db beside it. Where
+    # the profiles live depends on how Firefox was installed: a distro
+    # package uses ~/.mozilla, the snap and the flatpak keep their own
+    # trees — a leftover ~/.mozilla from an older install is NOT the one
+    # the running browser reads, so every tree is scanned.
     dbs=("$HOME/.pki/nssdb")
     mkdir -p "$HOME/.pki/nssdb"
     [ -f "$HOME/.pki/nssdb/cert9.db" ] || certutil -N --empty-password -d "sql:$HOME/.pki/nssdb"
-    for db in "$HOME"/.mozilla/firefox/*/cert9.db; do
+    for db in "$HOME"/.mozilla/firefox/*/cert9.db \
+              "$HOME"/snap/firefox/common/.mozilla/firefox/*/cert9.db \
+              "$HOME"/.var/app/org.mozilla.firefox/.mozilla/firefox/*/cert9.db; do
         [ -f "$db" ] && dbs+=("$(dirname "$db")")
     done
+    # certutil loads every PKCS#11 module a store lists in its pkcs11.txt.
+    # OpenSC's module (a smartcard setup leaves it in Chrome's store and in
+    # Firefox profiles) registers a desktop-notification application on the
+    # D-Bus session bus as it loads, and that registration waits out the
+    # bus's 25-second call timeout before giving up — twice per store here,
+    # as the delete and the add are separate calls. Nothing below needs the
+    # bus, so an unreachable address makes the registration fail at once
+    # instead; the module still loads, it just sends no notifications.
+    export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
     for db in "${dbs[@]}"; do
+        echo "$db"
         # Delete first: certutil keys entries by nickname, so re-adding a
         # reissued root under the same one would otherwise fail or leave the
         # stale certificate in place. `C,,` = trusted to issue server certs.
@@ -139,7 +159,7 @@ cert-trust-nss:
     echo
     echo "Firefox reads its database at startup — restart it to pick this up."
 
-# Issue workdir/ssl/local/DOMAIN.{crt,key} signed by the root CA, SAN DOMAIN + *.DOMAIN (e.g. `just cert app.test`).
+# Issue workdir/ssl/local/DOMAIN.{crt,key} signed by the root CA, SAN DOMAIN + *.DOMAIN (e.g. `just cert projname.test`).
 cert domain: cert-root
     #!/usr/bin/env bash
     set -euo pipefail
@@ -160,7 +180,7 @@ cert domain: cert-root
         | grep -oE 'DNS:[^ ,]+' | cut -d: -f2- || true)
     if [ -n "$permitted" ]; then
         # A subtree permits its own name and anything under it, so
-        # `app.test` covers `grafana.app.test`; the leading-dot spelling of
+        # `projname.test` covers `api.projname.test`; the leading-dot spelling of
         # the same subtree is equivalent here.
         allowed=""
         for subtree in $permitted; do

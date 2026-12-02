@@ -1,17 +1,15 @@
 # CoreDNS for the compose project. Two zones:
 #
-# TEMPLATE: replace `app.test` with the project's zone — `<ctx>.test`,
-# where <ctx> is the compose context (the default stack's name for the
-# default context). A second context gets its own Corefile.<ctx> beside
-# this one, mounted by that context's local tier.
+# The zone is `<ctx>.test`, where <ctx> is the compose context (the default
+# stack's name for the default context). A second context gets its own
+# Corefile.<ctx> beside this one, mounted by that context's local tier.
 #
-# - `app.test` is the routing domain the host (and containers, if they
+# - `projname.test` is the routing domain the host (and containers, if they
 #   opt in) queries to reach the stack by name. `.test` is reserved for
 #   exactly this use (RFC 6761); `.local` belongs to mDNS. The third-level
-#   names are hand-managed here: `postgres` resolves to its container
-#   directly, a reverse proxy's vhosts to the proxy. Every compose
-#   service stays reachable directly under the automatic `svc` branch
-#   (e.g. `dig postgres.svc.app.test`).
+#   names are hand-managed here: a reverse proxy's vhosts resolve to the
+#   proxy. Every compose service stays reachable directly under the
+#   automatic `svc` branch (e.g. `dig caddy.svc.projname.test`).
 # - The catch-all serves /etc/hosts, then falls through to the embedded
 #   resolver, then to a public resolver — used by containers that point
 #   directly at this service for general DNS.
@@ -20,7 +18,7 @@
 # already knows every compose service's address on this network — nothing
 # here pins an address.
 
-app.test {
+projname.test {
     cache
     # The embedded resolver knows compose services only as bare labels
     # (e.g. `caddy`, `postgres`), so each query is rewritten to one before
@@ -28,12 +26,11 @@ app.test {
     # Hand-managed exact rewrites go ahead of the suffix rewrite — a name
     # is hand-managed only when it must point somewhere other than its own
     # container (a vhost behind caddy) or is the target of host-run
-    # tooling, as `postgres` is.
+    # tooling under a short name (`postgres.projname.test` for a database).
     # TEMPLATE: one exact rewrite per caddy vhost, e.g.:
-    #rewrite name exact api.app.test. caddy. answer auto
-    rewrite name exact postgres.app.test. postgres. answer auto
+    #rewrite name exact api.projname.test. caddy. answer auto
     # The automatic branch: any service, one level down.
-    rewrite name suffix .svc.app.test. . answer auto
+    rewrite name suffix .svc.projname.test. . answer auto
     forward . 127.0.0.11
     errors
     log

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+# TEMPLATE: the project's licence.
+license = "MIT"
+
+[workspace.dependencies]
+eyre = "0.6"
+snafu = "0.9"
+termicy = "0.1"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

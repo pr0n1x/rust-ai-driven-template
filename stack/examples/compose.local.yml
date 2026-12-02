@@ -1,0 +1,93 @@
+# Personal dev conveniences for the default stack. Copy to
+# `compose.local.yml` (gitignored; the `%compose.%context.local` tier in
+# `context.env` names it for the default context) and edit to taste:
+#
+#     cp stack/examples/compose.local.yml compose.local.yml
+#
+# The zone follows the compose context (`<ctx>.test`).
+#
+# Everything here is **global to the docker daemon** — fixed container
+# names, a pinned subnet, a DNS server on a known address — which is why it
+# is not in the base file: with it loaded, only one instance of this stack
+# can run per machine. It is this machine's identity for the stack, hence
+# the local tier, loaded first so the tiers above can still overrule it.
+# Skip it for a second instance (a worktree beside the main checkout):
+#
+#     stack/compose --no-override up -d
+#
+# The base stack is fully functional without any of this; docker's built-in
+# resolver already gives containers each other's service names. What the
+# CoreDNS sidecar adds is *host*-side resolution — any service at
+# `<name>.svc.projname.test`, caddy's vhosts from a browser — which `just bind` routes into (see
+# just/dns.just). Caddy fronts the hand-managed names with TLS from the
+# local CA (see just/cert.just).
+#
+# The certificate must exist BEFORE caddy starts — it refuses a vhost whose
+# cert files are missing:
+#
+#     just cert-root          # once; install workdir/ssl/local/rootCA.pem
+#     just cert projname.test
+#
+# workdir/ssl/ is gitignored — the repo carries the recipes, never keys.
+
+x-dns: &dns
+  dns: [172.30.0.53]
+  # The `svc` branch, so an unqualified service name keeps resolving to
+  # that service — the hand-managed third-level names (caddy's vhosts)
+  # point at caddy instead.
+  dns_search: [svc.projname.test]
+
+services:
+  # The zone server. Its address must be fixed (the services below point at
+  # it literally), hence the pinned subnet at the bottom.
+  dns:
+    image: coredns/coredns:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-projname}-dns
+    volumes:
+      - ./stack/dns/Corefile:/Corefile:ro
+    command: -conf /Corefile
+    restart: always
+    networks:
+      default:
+        ipv4_address: 172.30.0.53
+    extra_hosts:
+      - dns:172.30.0.53
+      - host.docker.internal:host-gateway
+
+  # TEMPLATE: a workspace service, with the fast loop: run the binary
+  # `cargo build` left on the host inside the glibc runtime image, instead
+  # of compiling in the dockerfile. The image gets a name of its own so that
+  # it never passes for the real one.
+  #server:
+  #  <<: *dns
+  #  container_name: ${COMPOSE_PROJECT_NAME:-projname}-server
+  #  image: projname/server:prebuilt-local
+  #  build:
+  #    dockerfile: stack/gnu-prebuilt.dockerfile
+  #  volumes:
+  #    - ./target/debug/projname-server:/app/projname-server:ro
+
+  caddy:
+    container_name: ${COMPOSE_PROJECT_NAME:-projname}-caddy
+    # Publishing claims the machine's 80/443, so at most one stack per host
+    # can do it.
+    #ports:
+    #  - "80:80"
+    #  - "443:443"
+
+  # TEMPLATE: name every service of the stack here, and give the
+  # `<<: *dns` anchor to those that should use the sidecar for DNS (a
+  # one-shot that resolves another service also wants `depends_on: {dns:
+  # {condition: service_started}}`).
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        # `ip_range` keeps the dynamically assigned addresses out of the
+        # low block, so the pinned ones (gateway, dns) stay stable.
+        - subnet: 172.30.0.0/16
+          ip_range: 172.30.1.0/24
+          gateway: 172.30.0.1

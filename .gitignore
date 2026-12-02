@@ -1,22 +1,23 @@
 .idea
 .vscode
 /target
+.mcp.json
 
 # direnv: only the example is tracked.
 /.envrc
 
 # Env files are per-machine (context identity, credentials, image
 # versions); only examples are tracked.
+.env
+.env.*
+!.env.*.dist
+!.env.*.example
 *.env
 !*.example.env
 !*.dist.env
-.env
-!.env.example
-!.env.example.*
-!.env.dist
-!.env.dist.*
 
-# The discovered/declared compose tiers are personal to a checkout.
+# The declared compose tiers are personal to a checkout; each has a tracked
+# example under stack/examples/.
 /docker-compose.override.yml
 /docker-compose.override.yaml
 /docker-compose.*.override.yml
@@ -34,16 +35,18 @@
 /compose.*.local.yml
 /compose.*.local.yaml
 
-# Scratch space; also holds workdir/ssl/ — the repo carries the cert
-# recipes (just/cert.just), never a key or certificate.
+__pycache__/
+
+# Scratch space (workdir/tmp/<task>/); also holds workdir/ssl/ — the repo
+# carries the cert recipes (just/cert.just), never a key or certificate.
 /workdir/*
-!/workdir/backups
-/workdir/backups/*
-!/workdir/ssh
-/workdir/ssh/*
 !/workdir/ssl
 /workdir/ssl/local/*
 /workdir/ssl/public/*
 
 !.gitignore
 !.gitkeep
+
+# Claude Code / Codex: machine-local settings
+.claude/settings.local.json
+.codex/config.toml

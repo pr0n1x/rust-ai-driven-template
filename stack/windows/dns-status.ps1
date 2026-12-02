@@ -6,7 +6,7 @@
 # no admin needed.
 
 param(
-    [string]$Namespace = '.app.test'
+    [string]$Namespace = '.projname.test'
 )
 
 $rules = Get-DnsClientNrptRule -ErrorAction SilentlyContinue |

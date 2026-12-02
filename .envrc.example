@@ -7,8 +7,10 @@ source stack/context/envrc
 # the shared agent-browser window (headed, own profile, sandbox workaround)
 source envrc/browser.envrc
 
-# TEMPLATE: project-specific host-side env below (DATABASE_URL, RUST_LOG, …).
-# Derive host-side URLs from the context's `.test` zone (see
-# docs/dev-runtime.md), e.g.:
-#db_ctx="${COMPOSE_CONTEXT:-app}"
-#export DATABASE_URL="postgres://app:app@postgres.${db_ctx}.test/${db_ctx}"
+# override .env variables
+#export RUST_LOG=info
+
+# TEMPLATE: project-specific host-side env below. Derive host-side URLs
+# from the context's `.test` zone (see docs/dev-runtime.md), e.g.:
+#db_ctx="${COMPOSE_CONTEXT:-projname}"
+#export DATABASE_URL="postgres://app:projname@postgres.${db_ctx}.test/${db_ctx}"

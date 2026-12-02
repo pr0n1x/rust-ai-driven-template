@@ -11,7 +11,7 @@
 # docker-bridge address is reachable from Windows. See docs/dev-runtime.md.
 
 param(
-    [string]$Namespace = '.app.test',
+    [string]$Namespace = '.projname.test',
     [string]$DnsServer = '172.30.0.53'
 )
 

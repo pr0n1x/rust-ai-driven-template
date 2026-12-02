@@ -7,7 +7,7 @@
 # instead of failing.
 
 param(
-    [string]$Namespace = '.app.test'
+    [string]$Namespace = '.projname.test'
 )
 
 $ErrorActionPreference = 'Stop'

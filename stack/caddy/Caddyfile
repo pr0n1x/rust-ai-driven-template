@@ -5,8 +5,8 @@
 # TLS comes from the local CA in workdir/ssl/local/ (gitignored), mounted
 # at /ssl read-only:
 #
-#     just cert-root          # once; then install workdir/ssl/local/rootCA.pem
-#     just cert app.test      # SAN covers app.test + *.app.test
+#     just cert-root           # once; then install workdir/ssl/local/rootCA.pem
+#     just cert projname.test  # SAN covers projname.test + *.projname.test
 #
 # The certificate must exist BEFORE caddy starts — it refuses a vhost
 # whose cert files are missing. And editing this file needs the container
@@ -22,7 +22,7 @@
 #	reverse_proxy api:8080
 #}
 #
-#api.app.test {
+#api.projname.test {
 #	tls /ssl/local/app.test.crt /ssl/local/app.test.key
 #	import api
 #}

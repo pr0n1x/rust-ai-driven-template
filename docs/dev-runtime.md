@@ -1,14 +1,11 @@
 # Dev runtime
 
-<!-- TEMPLATE: `app` stands for the project's default stack name throughout
-     (the `name:` in compose.yml); the local zone is `<ctx>.test`, so the
-     default stack serves `app.test`. Replace both, and adjust the service
-     examples to the project's real services. -->
+<!-- TEMPLATE: adjust the service examples to the project's real services. -->
 
 The shared local plumbing under `stack/` and `just/`: a **multi-target Rust
 build pipeline**, a **context-keyed compose workflow**, and the **name + TLS
 layer** (CoreDNS, Caddy, a local CA) that makes the stack reachable from the
-host as `https://<vhost>.app.test/` rather than a port number. Together they
+host as `https://<vhost>.projname.test/` rather than a port number. Together they
 let any binary in the workspace ship as a production image, and let several
 stack contexts (and several checkouts of the same context) run side by side
 without colliding.
@@ -34,9 +31,11 @@ entirely:
 | `gnu-runtime.dockerfile` | just the Debian-slim runtime stage (no builder) — a base for prebuilt binaries |
 | `gnu-prebuilt.dockerfile` | the same runtime stage with the entrypoint wired to `EXECUTABLE_NAME`; the binary itself is **bind-mounted from `./target/debug/`** by the compose service |
 
-The dev-loop pattern: `cargo build` on the host, then a compose service (a
-`migration` one-shot, say) runs the host-built debug binary inside the glibc
-runtime image. It trades image purity for iteration speed and is dev-only —
+The dev-loop pattern: `cargo build` on the host, then the compose service
+runs the host-built debug binary inside the glibc runtime image — the
+commented `server` block in `stack/examples/compose.local.yml` shows the swap,
+and the `_docker-prebuild` helper in `just/compose.just` builds the binary
+first whenever the swap is active. It trades image purity for iteration speed and is dev-only —
 production images come from the three builder Dockerfiles above. (The host
 binary must be glibc-compatible with Debian trixie; building on a
 significantly newer distro can fail at runtime.)
@@ -47,9 +46,9 @@ or an unknown command is forwarded to `/app/${EXECUTABLE_NAME}`; anything else
 
 ## Compose contexts
 
-A **context** is a name — `app` (the default) or a second stack, `beta` say —
-that selects a compose file, an env file, a profile and a project name in one
-move. `stack/context/export-env.sh` — the context resolver — computes it;
+A **context** is a name — `projname` (the default) or a second stack, `beta`
+say — that selects a compose file, an env file, a profile and a project name in one move.
+`stack/context/export-env.sh` — the context resolver — computes it;
 everything else drives that script. It lives in `stack/context/`, the
 [stacx](https://github.com/pr0n1x/stacx) git submodule that `stack/compose`
 links into — `git submodule update --init` after a fresh clone or in a new
@@ -63,7 +62,7 @@ where `.envrc` was never loaded:
 ```sh
 stack/compose --cx beta up -d
 stack/compose --cx beta ps
-stack/compose logs -f postgres   # COMPOSE_CONTEXT taken from the environment
+stack/compose logs -f caddy      # COMPOSE_CONTEXT taken from the environment
 ```
 
 | Flag | Effect |
@@ -123,12 +122,12 @@ stands for the base file's stem (`docker-compose` or `compose`) and
 default context). Each stem is probed for what exists: `<stem>.ya?ml`
 joins `COMPOSE_FILE`, and `<stem>.env` joins `COMPOSE_ENV_FILES` — so a
 tier can carry compose config, redeclared variables
-(`APP_VERSION=…`; a later env file wins), or both. An entry spelling
+(`IMAGE_TAG=…`; a later env file wins), or both. An entry spelling
 a known extension names that one file literally. A tier matching nothing
 on disk is skipped with a stderr note — contexts without a tier are
 normal under a generic declaration, and a typo still shows itself. The
-tier files are gitignored and personal; each has a tracked `*.dist.yml`
-to copy from. `--no-override` clears the variable
+tier files are gitignored and personal; each has a tracked example under
+`stack/examples/` to copy from. `--no-override` clears the variable
 (set-but-empty beats the context env files, which fill only unset ones),
 and `$COMPOSE_CTX_ENV_FILES` stays the strongest env layer.
 
@@ -162,15 +161,14 @@ is edited in place.
 
 ## Local domains
 
-Each context serves its own zone from a CoreDNS sidecar — `app.test` for the
+Each context serves its own zone from a CoreDNS sidecar — `projname.test` for the
 default context, `beta.test` for a `beta` context. `.test` is the TLD reserved
 for exactly this (RFC 6761); `.local` belongs to mDNS.
 
 | Name | Resolves to |
 |---|---|
-| `<vhost>.app.test` | the caddy reverse proxy (one per hand-managed vhost) |
-| `postgres.app.test` | the postgres container, directly |
-| `<service>.svc.app.test` | that compose service's container |
+| `<vhost>.projname.test` | the caddy reverse proxy (one per hand-managed vhost) |
+| `<service>.svc.projname.test` | that compose service's container |
 
 The zone is a **rewrite table, not a set of records**: nothing in
 `stack/dns/Corefile` pins an address. Docker's embedded resolver on
@@ -179,33 +177,30 @@ rewritten to one and `answer auto` restores the original FQDN. The
 hand-managed third-level names are exact rewrites placed **ahead** of the
 automatic `svc` suffix rewrite:
 
-    rewrite name exact api.app.test.      caddy.    answer auto
-    rewrite name exact postgres.app.test. postgres. answer auto
-    rewrite name suffix .svc.app.test. . answer auto
+    rewrite name exact api.projname.test. caddy. answer auto
+    rewrite name suffix .svc.projname.test. . answer auto
 
-Adding a service costs nothing: it is reachable at `<svc>.svc.app.test` the
+Adding a service costs nothing: it is reachable at `<svc>.svc.projname.test` the
 moment it exists. A name is hand-managed only when it must point somewhere
 other than its own container — a vhost behind caddy — or when it is the target
-of host-run tooling, as `postgres` is. A second `.` server block serves
+of host-run tooling under a short name, as a database's `postgres.projname.test`
+would be. A second `.` server block serves
 `/etc/hosts` with fallthrough, then the embedded resolver, then `8.8.8.8`, for
 containers that point at this sidecar for general DNS.
 
-Containers opt in with `dns: [<coredns>]` and `dns_search: [svc.app.test]`
+Containers opt in with `dns: [<coredns>]` and `dns_search: [svc.projname.test]`
 (the `x-dns` anchor), so an unqualified service name still resolves to that
 service while the vhost names reach caddy.
 
 The sidecar wants a fixed address on a pinned bridge, both daemon-global, so
 the whole thing — `dns` service, subnet, anchor — lives in the local tier:
-`compose.local.dist.yml` (CoreDNS at `172.30.0.53` on `172.30.0.0/16`; a
-second context gets its own twin on another subnet). The stack is fully
-functional without any of it — docker's own resolver already gives containers
+`stack/examples/compose.local.yml` (CoreDNS at `172.30.0.53` on
+`172.30.0.0/16`; a second context gets its own twin on another subnet). The
+stack is fully functional without any of it — docker's own resolver already gives containers
 each other's names. What the sidecar adds is **host-side** resolution.
 
-Host-run binaries use the same zone; derive the database URL from it in
-`.envrc`:
-
-    db_ctx="${COMPOSE_CONTEXT:-app}"
-    export DATABASE_URL="postgres://app:app@postgres.${db_ctx}.test/${db_ctx}"
+Host-run binaries use the same zone and derive their URLs from the context in
+`.envrc` (`.envrc.example` shows the shape).
 
 ### Binding the zone on the host
 
@@ -238,7 +233,7 @@ for one service cannot drift apart:
 
     (api) { reverse_proxy api:8080 }
 
-    api.app.test {
+    api.projname.test {
         tls /ssl/local/app.test.crt /ssl/local/app.test.key
         import api
     }
@@ -281,7 +276,7 @@ One-time setup, then one certificate per zone:
     just cert-root
     just cert-trust
     just cert-trust-nss
-    just cert app.test
+    just cert projname.test
 
 **The wildcard SAN is the point.** One certificate per context zone covers every
 third-level name caddy serves, so adding a vhost needs no new certificate.
@@ -299,7 +294,7 @@ force`.
 
 The two trust stores are separate and both are needed: the system bundle serves
 curl, openssl and docker builds; NSS serves browsers and Playwright. Both
-recipes file the CA under one nickname (the `cert_ca_label` variable) and
+recipes file the CA under one nickname (from the `cert_ca_label` variable) and
 delete the old entry first, so re-installing a reissued root replaces it
 instead of piling up. The 825-day leaf validity stays under Apple's cap for
 locally-trusted certificates.
@@ -311,8 +306,11 @@ concern:
 
 | File | Contents |
 |---|---|
-| `just/rust.just` | `check`, `lint` (fmt + clippy + machete), `fmt`, `test`, `prepare`, `clean` |
-| `just/compose.just` | the `compose` wrapper variable, the active-context variable, the `dc-*` recipes |
+| `just/rust.just` | `check`, `lint` (nightly fmt + clippy + machete), `fmt`, `test`, `clean` |
+| `just/git.just` | `git-hooks`, `task-worktree`, `main-ff` — the plumbing of [agents/task-workflow.md](../agents/task-workflow.md) |
+| `just/spec.just` | `spec-check`, and `decisions` / `decision` for reading a decision log by entry |
+| `just/api.just` | `api-lint` over the interface definitions under `api/` |
+| `just/compose.just` | the `compose` wrapper variable, the active-context variable, the `dc-*` recipes, `release`, the host-prebuild helper |
 | `just/dns.just` | `bind` / `unbind` / `dns-status` and their Windows and WSL variants |
 | `just/cert.just` | the local CA and per-domain issuance |
 
@@ -324,8 +322,8 @@ Aliases: `h` help, `c` check, `f` fmt, `l` lint, `t` test, `p`/`pr` prepare,
 `ctx`/`context` dc-context, `up`/`down`/`wipe`. The public `dc-*` recipes take
 no arguments so they stay chainable — `just up bind` runs two of them.
 
-`just prepare` (`just p`) chains `check`, `lint` and `test`; it is what every
-commit must pass.
+`just prepare` (`just p`) chains `check`, `lint`, `test`, `spec-check` and
+`api-lint`; it is what every commit must pass, and it needs no running stack.
 
 ## Windows
 
@@ -359,7 +357,7 @@ Windows NRPT rule.
 **This is enough for both Windows *and* the WSL2 shell.** With
 `dnsTunneling=true` (default under mirrored networking), WSL2 forwards its DNS
 queries through the Windows resolution path, which applies the NRPT rule. So
-after `bind-win`, `postgres.app.test` resolves from Windows browsers/IDEs
+after `bind-win`, `<vhost>.projname.test` resolves from Windows browsers/IDEs
 *and* from inside the distro — no `resolvectl`, no `systemd-resolved`, no
 `just bind`. No `ports:` mappings needed.
 

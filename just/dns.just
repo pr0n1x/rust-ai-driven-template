@@ -2,23 +2,26 @@
 # `.local` belongs to mDNS). It adapts to the context selected by direnv
 # via COMPOSE_CONTEXT, the same variable that picks the compose file. Only
 # the zone is a constant: the resolver's address and its bridge subnet are
-# read off the running dns container, because the local tier pins them
-# (compose.local.dist.yml) — a checkout without one has no CoreDNS at any
-# fixed address.
+# read off the running dns container, because every context pins them in
+# its *local* tier (stack/examples/compose[.<ctx>].local.yml) — a checkout
+# without one has no CoreDNS at any fixed address.
 #
-# Zone layout (see stack/dns/Corefile): every compose service sits under
-# `<svc>.svc.<zone>`, `postgres.<zone>` resolves to its container, and the
-# hand-managed vhosts resolve to the caddy reverse proxy.
+# Zone layout (see stack/dns/Corefile*): every compose service sits under
+# `<svc>.svc.<zone>`, and the hand-managed vhosts resolve to the caddy
+# reverse proxy.
 
 # The zone follows the context: the default stack serves `<name>.test`,
 # a `beta` context `beta.test`.
 dns_domain := compose_context + ".test"
 # The Windows-reachable resolver address: CoreDNS's pinned bridge address,
-# as the local tier sets it. Windows can't ask the docker daemon, so the
-# NRPT scripts get it as a literal.
+# as the local tier example sets it. Windows can't ask the docker daemon,
+# so the NRPT scripts get it as a literal.
 # TEMPLATE: turn this into an if-chain on `compose_context` when more
 # contexts pin their own resolvers.
 dns_win_addr := "172.30.0.53"
+# The names stack/dns/Corefile* resolves by hand, checked by `dns-status`.
+# TEMPLATE: keep in step with the exact rewrites in the Corefiles.
+dns_hand_managed := ""
 
 [private]
 _dns-running:
@@ -113,8 +116,8 @@ dns-status: _warn-if-wsl
             for svc in $({{compose}} ps --services); do \
                 getent hosts "$svc.svc.{{dns_domain}}" || { echo "  $svc.svc.{{dns_domain}} isn't resolvable from host"; break; }; \
             done; \
-            for name in postgres; do \
-                getent hosts "$name.{{dns_domain}}" || echo "  $name.{{dns_domain}} isn't resolvable from host"; \
+            for name in {{dns_hand_managed}}; do \
+                getent hosts "$name.{{dns_domain}}" || echo "  $name.{{dns_domain}} isn't resolvable from host (caddy not up?)"; \
             done; \
         else \
             echo "resolve check skipped — compose dns service not running"; \

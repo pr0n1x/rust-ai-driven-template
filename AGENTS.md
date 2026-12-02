@@ -2,26 +2,69 @@
 
 <!-- TEMPLATE: open with one short paragraph — what the project is and does. -->
 
-**Read [PLAN.md](./PLAN.md) for the current architecture and decisions.** It
-is the source of truth; this file only covers conventions. The plan is still
-evolving — treat its decisions as the current direction, not as immutable.
-<!-- TEMPLATE: keep one source-of-truth design doc; rename or drop the pointer
-     if the project tracks decisions elsewhere. -->
+**Read [ARCHITECTURE.md](./ARCHITECTURE.md) before starting work.** It is the
+brief account of what the project is, its parts and how they fit; this
+file only covers conventions. [PLAN.md](./PLAN.md) is the implementation
+plan — what gets built, in what order, what is left — and holds no design;
+a finished phase is cut from it. Both are still evolving — treat them as
+the current direction, not as immutable. `ARCHITECTURE.md`, `PLAN.md`,
+`README.md` and `docs/` state things as they stand and never carry a
+decision in the spec-driven sense — no date, no who-decided, no rejected
+alternatives, no supersession, no "dropped" or "resolved on" note. That
+record is the decision log of the change that settled it, under
+`openspec/changes/` and its archive; a doc may link to the change, nothing
+more.
+Behaviour requirements — the behaviour of one part and the behaviour agreed
+between parts alike — live in `openspec/specs/`; a requirement may lead the
+code, and PLAN.md says what is built. Work in progress is in
+`openspec/changes/` (see [agents/task-workflow.md](./agents/task-workflow.md)).
 
 ## Stack
 
-Rust (Tokio) for the core; all js code lives in the `js` subdirectory.
-<!-- TEMPLATE: name the real stack — database, frameworks, external services. -->
+Rust (Tokio); docker compose, driven through
+[stacx](https://github.com/pr0n1x/stacx) contexts, for the dev environment.
+<!-- TEMPLATE: name the real stack — database, message broker, external
+     services. -->
 
-## JavaScript
+## Agent skills
 
-- These root conventions apply project-wide, `js/` included.
-- For code under `js/`, also follow [js/AGENTS.md](./js/AGENTS.md); its rules
-  are scoped to `js/` and never affect code outside it.
+- Reusable skills live in `.agents/skills/`, which Codex discovers directly.
+  Claude Code entries in `.claude/skills/` are relative symlinks to those
+  directories. Edit the shared target to update both agents.
+- After installing any new project skill for Claude Code or Codex, inspect it
+  for compatibility and synchronize it for both agents whenever reusable.
+  Keep one canonical copy in `.agents/skills/` with a relative Claude symlink.
+  Preview with `python3 scripts/sync-agent-skills.py`, then use `--apply` after
+  checking portability. Provider-specific skills stay separate; use
+  `--skip <skill>` and document why they cannot be shared.
+- A skill that ships inside a vendored submodule (stacx's, at
+  `stack/context/skills/stacx`) is not copied: its `.agents/skills/` entry is
+  a relative symlink into the checkout, the sync script reads it through the
+  link, and `git submodule update --remote` updates it.
+- OpenSpec artifacts are owned by `openspec update` and are outside skill
+  synchronization. Keep `openspec-*` skills as real, separate directories in
+  `.claude/skills/` and `.agents/skills/`; each tool gets its own generated
+  command syntax. Provider-owned skills must never be symlinked between agents.
+
+### Rust skills
+
+The Rust conventions that apply only to one kind of work are skills, loaded
+when that work starts. **Load the matching skill before writing the code**,
+not after a review points at it:
+
+| Skill | Load it before |
+|---|---|
+| `rust-code-style` | writing or reviewing any Rust in this workspace: layout, signatures, constants, comments |
+| `rust-errors` | defining an error type, adding a fallible boundary, wrapping or logging an error |
+| `rust-async-lifecycle` | spawning a task, writing a loop that waits, touching startup or shutdown, handling a signal |
+| `rust-testing` | adding or moving a test, or deciding what is worth one |
 
 ## Code & architecture
 
+These hold for every line of Rust, with no skill loaded:
+
 - rustfmt + clippy clean; comments only for the non-obvious *why*.
+- **Use nightly rustfmt via `just fmt` and `just lint-fmt`.**
 - **Never comment about a removed or redesigned implementation.** When a
   change deletes or avoids something, the comment either goes entirely or
   states the surviving constraint positively — no clause whose referent is
@@ -29,91 +72,78 @@ Rust (Tokio) for the core; all js code lives in the `js` subdirectory.
   case is when a reader of only the current code would *obviously expect*
   the absent thing and needs to know its absence is deliberate.
 - No magic values: name non-trivial literals (timeouts, retries, limits, sizes,
-  ports, sentinel strings) as a `const` with a doc comment on the *why*, rather
-  than inlining them.
-- **Never discard a result with `let _ = …` in production code.** Dropping a
-  `Result` (or any `#[must_use]`) that way silently swallows failures. Handle it:
-  `?`, `match`, `if let Err(error) = …` with a log, or `select!`/explicit control
-  flow. If a value is genuinely irrelevant, that's a smell worth a second look,
-  not a `_`. (Acceptable in tests or throwaway/experimental code.)
-- **Avoid `async_trait` where avoidable** — the language has the
-  instruments: native `async fn` in traits, RPITIT, or a plain method
-  returning a boxed future/stream where object safety demands it. Reach for
-  the macro only when a dyn-safe trait genuinely needs an `async fn` shape
-  none of those express.
-- **Prefer `impl Trait` in argument position over a named generic parameter**
-  when the type appears only in the arguments (`fn record(db: &impl
-  ConnectionTrait, …)`, not `fn record<C: ConnectionTrait>(db: &C, …)`). A
-  named parameter is warranted only when something needs the name: the return
-  type mentions it, two arguments must share it, or callers turbofish it.
-- `Snafu` in libraries, `eyre` at binary edges; `tracing` for logs. When both
-  appear in one binary, follow these rules:
-  - **Never `use eyre::Result`.** The default `Result` in any scope is
-    `std::result::Result`; a function returning an eyre result spells it
-    `eyre::Result<T>` explicitly, so the two-flavoured error story stays visible.
-  - **Wrap to keep the source.** At each boundary, add context with `wrap_err` /
-    `wrap_err_with` (or a `Snafu` variant) so a failure carries where it came from.
-  - **Wrap via the project's `eyre-wrap` shim, not `eyre::WrapErr`.** eyre's
-    `WrapErr` also defines `context`/`with_context`, which collide with
-    `snafu::ResultExt`; a tiny project-local crate that re-exports only
-    `wrap_err*` lets snafu's `context` selectors and eyre wrapping coexist in
-    one module.
-  - **Prefer an explicit `Err(...)` over `.fail()` on a `*Snafu` selector type**.
-  - **Prefer explicit `map_err(...)` over snafu::ResultExt::context**.
-  - **Prefer explicit `ok_or(...)` over snafu::OptionExt::context**. `ok_or(...)`
-    is fine for compact error types (it constructs the error even on the `Some`
-    path); in other cases prefer `ok_or_else(...)`.
-- Graceful shutdown follows the **cancellation convention** documented in
-  the [`termicy`](https://docs.rs/termicy) crate — read its crate-level docs
-  before touching async lifecycle code. The two rules that bind every change:
-  **every binary MUST die promptly on SIGINT/SIGTERM, whatever it is doing**
-  (needing SIGKILL is a BUG), and **prefer `Cancellable::until_cancelled` over
-  a two-branch `select!`** whose only job is racing work against the
-  cancellation signal.
-- Migrations are append-only **after the first real deployment**. Pre-deploy,
-  edit the existing migration files in place instead of stacking corrective
-  ones.
-- **The migration crate's `tests/` is only for complex DB-resident logic** —
-  triggers, trigger-maintained timelines, exclusion constraints. Everything
-  else belongs to the crate that owns the code: a hand-assembled statement
-  is tested next to the function that builds it, with the migrator as a
-  dev-dependency when the test needs the schema.
-- Don't test what the database already guarantees (a CHECK, an FK cascade,
-  that an upsert upserts) — that tests the database engine. And never retype
-  a shipped query into a test: it then only proves the engine runs the copy,
-  and it passes happily while the real query drifts. Call the shipped code,
-  or don't write the test.
-- Architectural decisions and the implementation plan live in [PLAN.md](./PLAN.md).
+  ports, sentinel strings) as a `const` with a doc comment on
+  the *why*, rather than inlining them.
+- **Never discard a result with `let _ = …` in production code.** Handle it:
+  `?`, `match`, `if let Err(error) = …` with a log, or explicit control flow.
+- `Snafu` in libraries, `eyre` at binary edges; `tracing` for logs
+  (`rust-errors`).
+- **Every binary MUST die promptly on SIGINT/SIGTERM, whatever it is doing**
+  — needing SIGKILL is a BUG (`rust-async-lifecycle`).
+- The architecture in brief lives in [ARCHITECTURE.md](./ARCHITECTURE.md),
+  the behaviour agreed between parts in `openspec/specs/`, the
+  implementation plan in [PLAN.md](./PLAN.md), each stated as it stands;
+  the decisions behind them live in the decision logs of the changes that
+  made them.
+- **`docs/` is source code.** A change to a component's behaviour,
+  configuration or operational surface updates its doc under `docs/` in the
+  same commit; the behaviour requirements live in `openspec/specs/`, the
+  narrative and the why in `docs/`.
 
 ## Working rules
 
-- **Temp files: never `/tmp`.** `/tmp` is usually on the root filesystem, and
-  filling it causes annoying system-wide problems during work. Write
-  scratch/temporary files under the project's own `tmp/` or `workdir/tmp/`, or a
-  project-named folder under `~/tmp/` (e.g. `~/tmp/<project>-scratch/`). Never
-  scatter individual files directly in `/tmp` or `~/tmp`.
+- **Temporary files and experiments:** prefer a dedicated task subdirectory
+  under `workdir/` in the **current worktree**, for example
+  `workdir/tmp/<task-name>/`. Keep scratch scripts, experimental clones, logs,
+  captured transcripts and throwaway build artifacts together there. When
+  worktree-local storage is unsuitable, use a dedicated task subdirectory
+  under `~/tmp/`. Never use `/tmp` or scatter temporary files directly in
+  either storage root; `/tmp` lives on the size-limited root filesystem.
+  <!-- TEMPLATE: name the project's own fallback directory if it has one. -->
+
+- **Decision logs are read by entry, never whole.** A change's
+  `design.md` is the current state; its `decision-log.md` is append-only
+  and mostly history. `just decisions <change>` lists a log's entries with
+  their status, `just decision <change> <id>...` prints the ones named.
+  This holds in every OpenSpec workflow, including where a skill says to
+  read all of a change's artifacts; the whole log is read only when the
+  user asks. The rule in full is in
+  [agents/task-workflow.md](./agents/task-workflow.md).
 
 ## Situational guides
 
 Read the matching guide from `agents/` before working in its area:
 
-- [agents/multi-agent.md](./agents/multi-agent.md) — a task split across
-  parallel agents in worktrees: item specs, ownership, waves, what agents
-  may and may not do.
+- [agents/task-workflow.md](./agents/task-workflow.md) — how work moves
+  from an idea to a merged commit: the OpenSpec change (`backlog → in work →
+  archive`), the design kind of change and what it may deliver, base vs
+  task branches, commits, and a task split across parallel agents in
+  worktrees (subtask specs, ownership, waves, what agents may and may not
+  do).
 - [agents/compose.md](./agents/compose.md) — the dev environment (docker
   compose contexts, tiers) and building/deploying releases.
 - [agents/browser.md](./agents/browser.md) — viewing or sharing web pages
   through the `agent-browser` CLI.
-<!-- TEMPLATE: add project-specific guides (browser tooling, data helpers,
-     …) as they emerge — one line per guide naming its trigger, so an
-     agent knows when it must read it. -->
+<!-- TEMPLATE: add project-specific guides as they emerge — one line per
+     guide naming its trigger, so an agent knows when it must read it. -->
 
 ## Git & commits
 
-- **Every commit must be explicitly approved by the user.** Never commit on
-  your own initiative — not after finishing a change, not "to checkpoint", not
-  because a task looks done. Stage and propose, then wait for the user to say so.
+- **Every commit on a base branch (`main`/`develop`) must be explicitly
+  approved by the user.** Never commit on your own initiative — not after
+  finishing a change, not "to checkpoint", not because a task looks done.
+  Stage and propose, then wait for the user to say so; on a task branch in
+  a worktree an agent commits freely. Whether a change is finished is read
+  from its folder under `openspec/changes/`, never from a commit message —
+  partial work may land on a base branch as long as nothing breaks.
+  History on a base branch is linear:
+  rebase and fast-forward, never a merge commit. The full rules are in
+  [agents/task-workflow.md](./agents/task-workflow.md).
 - Don't auto-commit/push; ask first. Never force-push, never `--no-verify`.
+- `main` only moves onto a commit the user has signed; commits on `develop`
+  and on task branches are unsigned. Signing is the user's act — never pass
+  `-S`, never work around the guard hook (`.githooks/reference-transaction`,
+  enabled once per clone with `just git-hooks`).
 - Never add AI co-authoring (no `Co-Authored-By: Claude ...` trailers, no AI
   attribution anywhere in the message).
 - Don't wrap commit messages in `"$(cat <<'EOF' ... EOF)"` subshell heredocs.
@@ -121,4 +151,8 @@ Read the matching guide from `agents/` before working in its area:
   is only justified when shell variable interpolation is actually required.
 - Use `just` for linting and compilation checking. Before committing, run
   `just p` (alias for `just prepare`) — it chains `cargo check` + `cargo
-  clippy -D warnings` + `cargo fmt --check` + `cargo machete` + `cargo test`.
+  clippy -D warnings` + `cargo fmt --check` + `cargo machete` + `cargo test`
+  + `spec-check`
+  (the project OpenSpec schema, then `openspec validate --strict` over the
+  specs and every specified OpenSpec change, each of which must carry its
+  decision log) + `api-lint`.

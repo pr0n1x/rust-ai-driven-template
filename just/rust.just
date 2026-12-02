@@ -1,5 +1,5 @@
-# Rust workspace hygiene: check / lint / fmt / machete / test, and the
-# `prepare` chain every commit must pass (aliased to `just p`).
+# Rust workspace hygiene: check / lint / fmt / machete / test. The `prepare`
+# chain every commit must pass lives in the root justfile.
 
 lint: lint-fmt lint-clippy machete
 
@@ -7,9 +7,10 @@ lint-clippy:
     @echo "Running clippy..."
     cargo clippy --no-deps --all-targets --workspace -- -D warnings
 
+# Nightly: rustfmt.toml uses options that are unstable on the stable channel.
 lint-fmt:
     @echo "Checking code format..."
-    cargo fmt --all -- --check
+    cargo +nightly fmt --all -- --check
 
 machete:
     @echo "Running machete..."
@@ -17,7 +18,7 @@ machete:
 
 fmt:
     @echo "Formatting code..."
-    cargo fmt --all
+    cargo +nightly fmt --all
 
 check:
     @echo "Running cargo check..."
@@ -25,9 +26,7 @@ check:
 
 test:
     @echo "Running cargo test"
-    cargo test
-
-prepare: check lint test
+    cargo test --workspace
 
 clean:
     @echo "Running cargo clean"
