@@ -13,4 +13,4 @@ source envrc/browser.envrc
 # TEMPLATE: project-specific host-side env below. Derive host-side URLs
 # from the context's `.test` zone (see docs/dev-runtime.md), e.g.:
 #db_ctx="${COMPOSE_CONTEXT:-projname}"
-#export DATABASE_URL="postgres://app:projname@postgres.${db_ctx}.test/${db_ctx}"
+#export DATABASE_URL="postgres://projname:projname@postgres.${db_ctx}.test/${db_ctx}"
