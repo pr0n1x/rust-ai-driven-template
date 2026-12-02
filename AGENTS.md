@@ -28,12 +28,17 @@ Rust (Tokio); docker compose, driven through
 
 ## Agent skills
 
-- Reusable skills live in `.agents/skills/`, which Codex discovers directly.
-  Claude Code entries in `.claude/skills/` are relative symlinks to those
-  directories. Edit the shared target to update both agents.
-- After installing any new project skill for Claude Code or Codex, inspect it
-  for compatibility and synchronize it for both agents whenever reusable.
-  Keep one canonical copy in `.agents/skills/` with a relative Claude symlink.
+- Reusable skills live in `.agents/skills/`, which opencode and Codex
+  discover directly. Claude Code entries in `.claude/skills/` are relative
+  symlinks to those directories. Edit the shared target to update every
+  agent.
+- A skill is loaded by name with the agent's skill tool — in opencode, the
+  `skill` tool. The names are the directory names under `.agents/skills/`.
+- After installing any new project skill for any agent, inspect it for
+  compatibility and synchronize it whenever reusable. Keep one canonical
+  copy in `.agents/skills/` with a relative Claude symlink; a copy an
+  installer left in `.opencode/skills/` is moved there and gets no link
+  back, since opencode reads `.agents/skills/` itself.
   Preview with `python3 scripts/sync-agent-skills.py`, then use `--apply` after
   checking portability. Provider-specific skills stay separate; use
   `--skip <skill>` and document why they cannot be shared.
@@ -43,8 +48,10 @@ Rust (Tokio); docker compose, driven through
   link, and `git submodule update --remote` updates it.
 - OpenSpec artifacts are owned by `openspec update` and are outside skill
   synchronization. Keep `openspec-*` skills as real, separate directories in
-  `.claude/skills/` and `.agents/skills/`; each tool gets its own generated
-  command syntax. Provider-owned skills must never be symlinked between agents.
+  `.opencode/skills/`, `.claude/skills/` and `.agents/skills/`; each tool
+  gets its own generated command syntax (`/opsx-propose` in opencode,
+  `/opsx:propose` in Claude Code). In opencode the `.opencode/skills/` copy
+  is the one loaded. Provider-owned skills must never be symlinked between agents.
 
 ### Rust skills
 

@@ -10,8 +10,8 @@ show where a real project fills in its own facts, and the placeholder
 | Area | Files |
 |---|---|
 | Agent instructions | `AGENTS.md` (conventions; `CLAUDE.md` points at it), `agents/` (situational guides: task workflow, compose, browser) |
-| Skills | `.agents/skills/` is canonical (Codex reads it), `.claude/skills/` links into it; `scripts/sync-agent-skills.py` keeps the two in step |
-| OpenSpec workflow | `openspec/config.yaml`, the `spec-driven-decisions` schema (proposal → decision log → specs → design → tasks), generated `openspec-*` skills and `/opsx:*` commands, `just spec-check`, `just decisions` / `just decision` |
+| Skills | `.agents/skills/` is canonical (opencode and Codex read it), `.claude/skills/` links into it; `scripts/sync-agent-skills.py` keeps them in step |
+| OpenSpec workflow | `openspec/config.yaml`, the `spec-driven-decisions` schema (proposal → decision log → specs → design → tasks), generated `openspec-*` skills and `/opsx` commands for opencode, Claude Code and Codex, `just spec-check`, `just decisions` / `just decision` |
 | Branches and worktrees | `agents/task-workflow.md`, `scripts/worktree-sibling-create.sh` (+ the Claude Code `WorktreeCreate` hook), `just task-worktree`, `just main-ff`, `.githooks/reference-transaction` (main only moves onto a signed commit) |
 | Compose contexts | `stack/context/` ([stacx](https://github.com/pr0n1x/stacx) submodule), `stack/compose`, `compose.yml`, tier and env examples in `stack/examples/`, `docs/dev-runtime.md` |
 | Dev runtime | `stack/*.dockerfile` (alpine / gnu / scratch builds, gnu-prebuilt dev loop), CoreDNS `.test` zone, Caddy with a name-constrained local CA (`just/dns.just`, `just/cert.just`) |

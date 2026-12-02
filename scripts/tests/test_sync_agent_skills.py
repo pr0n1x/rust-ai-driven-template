@@ -49,8 +49,21 @@ class SkillSyncTests(unittest.TestCase):
                 self.assertFalse(agents.is_symlink())
                 self.assertEqual((self.root / ".claude/skills/portable").resolve(), portable)
 
+    def test_opencode_skill_moves_to_shared_without_a_link_back(self):
+        generated = self.skill(".opencode/skills", "openspec-propose", "/opsx-propose")
+        installed = self.skill(".opencode/skills", "installed", "Reusable skill")
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        shared = self.root / ".agents/skills/installed"
+        self.assertTrue((shared / "SKILL.md").is_file())
+        self.assertFalse(shared.is_symlink())
+        self.assertEqual((self.root / ".claude/skills/installed").resolve(), shared)
+        self.assertFalse(installed.exists() or installed.is_symlink())
+        self.assertTrue(generated.is_dir())
+        self.assertFalse(generated.is_symlink())
+
     def test_provider_symlinks_block_all_mutations(self):
-        for location in (".claude/skills", ".agents/skills", ".codex/skills"):
+        for location in (".claude/skills", ".agents/skills", ".codex/skills", ".opencode/skills"):
             with self.subTest(location=location):
                 target = self.skill("targets", "openspec-explore", "Provider build")
                 link = self.root / location / "openspec-explore"

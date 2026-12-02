@@ -20,6 +20,7 @@ stack/context
 /agents
 /.agents
 /.claude
+/.opencode
 
 # common for .gitignore and .dockerignore
 .idea

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Share reviewed portable project skills. Preview by default; use --apply to write.
 
-Claude uses relative links to .agents/skills, which Codex discovers directly.
+Claude uses relative links to .agents/skills, which Codex and opencode discover
+directly. A portable skill installed into .opencode/skills is moved to
+.agents/skills and gets no link back: opencode would only load it twice.
 A skill vendored with a submodule (stacx) is itself a relative link in .agents/skills
 into that checkout; it is read through the link and never copied or normalized.
 Provider builds must be excluded with --skip; conflicting copies are never replaced.
@@ -29,7 +31,8 @@ def normalized(path, name):
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
-    for prefix in ("~/.Codex/skills/", "~/.claude/skills/", ".Codex/skills/", ".claude/skills/", ".codex/skills/"):
+    for prefix in ("~/.codex/skills/", "~/.claude/skills/", ".codex/skills/", ".claude/skills/",
+                   ".opencode/skills/"):
         text = text.replace(prefix, ".agents/skills/")
     return text.encode("utf-8")
 
@@ -53,7 +56,8 @@ def synchronize(root, apply, skip):
     shared = root / ".agents/skills"
     claude = root / ".claude/skills"
     legacy = root / ".codex/skills"
-    locations = (shared, claude, legacy)
+    opencode = root / ".opencode/skills"
+    locations = (shared, claude, legacy, opencode)
     names = sorted({entry.name for directory in locations if directory.is_dir()
                     for entry in directory.iterdir()
                     if directory != shared or entry.is_dir() or entry.is_symlink()})
