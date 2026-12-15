@@ -81,6 +81,24 @@ trait Codec {
   A named parameter is warranted only when something needs the name: the
   return type mentions it, two arguments must share it, or callers turbofish
   it.
+- **A generic function converts at the edge and hands the work to a
+  non-generic inner function.** A function generic over its arguments
+  (`impl Into<T>`, `impl AsRef<T>`, any other conversion) is compiled once
+  per combination of types its callers pass. Keep the generic part to the
+  conversions, so only they are duplicated and the body is compiled once:
+
+  ```rust
+  pub fn write_report(path: impl AsRef<Path>, title: impl Into<String>) -> Result<(), ReportError> {
+      fn inner(path: &Path, title: String) -> Result<(), ReportError> {
+          // the whole body
+      }
+
+      inner(path.as_ref(), title.into())
+  }
+  ```
+
+  A body of one or two lines needs no inner function; it is the pattern for
+  anything longer, and for every generated function of that shape.
 - **Avoid `async_trait` where the language has the instrument**: native
   `async fn` in traits, a method returning `impl Future`, or a plain method
   returning a boxed future or stream where object safety demands it. Reach
