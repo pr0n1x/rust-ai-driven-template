@@ -1,11 +1,11 @@
 ---
 name: rust-errors
-description: Error handling conventions of this workspace - Snafu error types in library code, eyre at the binary edge, how the two coexist in one module, wrapping to keep the source, and never discarding a Result. Use before defining an error type, adding a fallible function or boundary, wrapping, mapping, logging or ignoring an error, or importing snafu or eyre.
+description: Error handling conventions of this workspace - thiserror enums in library code, eyre at the binary edge, when a variant takes #[from] and when map_err, no context method, wrapping to keep the source, and never discarding a Result. Use before defining an error type, adding a fallible function or boundary, wrapping, mapping, logging or ignoring an error, or importing thiserror or eyre.
 ---
 
 # Errors
 
-**`Snafu` in libraries, `eyre` at binary edges, `tracing` for logs.** A
+**`thiserror` in libraries, `eyre` at binary edges, `tracing` for logs.** A
 library function returns a typed error a caller can match on; `main` and the
 command functions it dispatches to return `eyre::Result` and add context on
 the way out.
@@ -13,38 +13,40 @@ the way out.
 ## The typed side (libraries)
 
 ```rust
-use snafu::Snafu;
-
-#[derive(Debug, Snafu)]
+#[derive(Debug, thiserror::Error)]
 pub enum ImportError {
-    #[snafu(display("no answer from the source within {timeout:?}"))]
+    #[error("no answer from the source within {timeout:?}")]
     Timeout { timeout: Duration },
-    #[snafu(display("cannot decode the record"))]
-    Decode { source: DecodeError },
+    #[error("cannot read {path}")]
+    Read { path: PathBuf, source: io::Error },
+    #[error("cannot decode the record")]
+    Decode(#[from] DecodeError),
 }
 ```
 
 - One error enum per module boundary, named for it (`ImportError`,
   `ServeError`), with a variant per way the operation fails — not one
   variant per underlying library.
-- A variant that wraps another error carries it as `source`, and its
-  message says what *this* layer was doing. It does not repeat the source's
-  text: the chain prints both.
-- **Prefer an explicit `Err(…)` over `.fail()` on a `*Snafu` selector.**
+- A variant that wraps another error carries it as `source` (or through
+  `#[from]`), and its message says what *this* layer was doing. It does
+  not repeat the source's text: the chain prints both.
+- **A variant that carries a fact of its own — a path, a name, a timeout —
+  is built in the open**, with `Err(…)`, `map_err(…)` or `ok_or(…)`:
 
   ```rust
   return Err(ImportError::Timeout { timeout });
+  let bytes = fs::read(&path).map_err(|source| ImportError::Read { path, source })?;
   ```
 
-- **Prefer explicit `map_err(…)` over `snafu::ResultExt::context`.**
-
-  ```rust
-  let record = decode(&bytes).map_err(|source| ImportError::Decode { source })?;
-  ```
-
-- **Prefer explicit `ok_or(…)` over `snafu::OptionExt::context`.**
   `ok_or(…)` builds the error even on the `Some` path, which is fine for a
   compact error; otherwise use `ok_or_else(…)`.
+- **A variant that only passes a lower error on takes it with `#[from]`**
+  and a bare `?`. When such a variant comes to need a fact the conversion
+  cannot supply — two call sites that must read differently, a path —
+  remove the `#[from]` and write the `map_err`.
+- **No `context` method, anywhere.** Not eyre's `context`/`with_context`,
+  not an extension trait that adds one; clippy refuses eyre's
+  (`clippy.toml`).
 
 ## The edge (binaries)
 
@@ -59,11 +61,6 @@ pub enum ImportError {
       .await
       .wrap_err_with(|| format!("cannot listen on {address}"))?;
   ```
-
-- **Wrap via `projname_eyre_wrap::WrapErr`, not `eyre::WrapErr`.** eyre's trait
-  also defines `context`/`with_context`, which collide with
-  `snafu::ResultExt`; `crates/eyre-wrap` keeps only `wrap_err*`, so both can
-  be imported in one module.
 
 ## Never discard a result
 

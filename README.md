@@ -15,7 +15,7 @@ show where a real project fills in its own facts, and the placeholder
 | Branches and worktrees | `agents/task-workflow.md`, `scripts/worktree-sibling-create.sh` (+ the Claude Code `WorktreeCreate` hook), `just task-worktree`, `just main-ff`, `.githooks/reference-transaction` (main only moves onto a signed commit) |
 | Compose contexts | `stack/context/` ([stacx](https://github.com/pr0n1x/stacx) submodule), `stack/compose`, `compose.yml`, tier and env examples in `stack/examples/`, `docs/dev-runtime.md` |
 | Dev runtime | `stack/*.dockerfile` (alpine / gnu / scratch builds, gnu-prebuilt dev loop), CoreDNS `.test` zone, Caddy with a name-constrained local CA (`just/dns.just`, `just/cert.just`) |
-| Rust workspace | `crates/eyre-wrap` (the one crate the error rules need; the project adds its own), `rustfmt.toml`, `just p` |
+| Rust workspace | `crates/server` (a placeholder binary that keeps the workspace buildable; the project replaces it with its own), `rustfmt.toml`, `clippy.toml`, `just p` |
 | Skeleton docs | `ARCHITECTURE.md`, `PLAN.md`, `api/README.md` |
 
 ## Skills
@@ -59,7 +59,7 @@ Tools the result needs: `just`, nightly `rustfmt`, `cargo-machete`, `jq`,
 (`generatedBy` in `.opencode/skills/openspec-*/SKILL.md`), `buf` if `api/`
 holds protobuf.
 
-Two conventions the skeleton bakes in that are choices, not laws: `snafu` in
+Two conventions the skeleton bakes in that are choices, not laws: `thiserror` in
 libraries + `eyre` at binary edges for errors, and the
 [`termicy`](https://docs.rs/termicy) cancellation convention for shutdown.
 Keep or replace deliberately.

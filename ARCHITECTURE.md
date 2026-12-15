@@ -13,7 +13,7 @@
 
 | Part | Where | What it is for |
 |---|---|---|
-| eyre-wrap | `crates/eyre-wrap` | `wrap_err` without eyre's `context` aliases, so eyre and snafu share a module |
+| server | `crates/server` | <!-- TEMPLATE: the placeholder binary; list the project's real parts. --> |
 
 ## Project layout
 

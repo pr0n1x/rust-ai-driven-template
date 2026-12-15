@@ -92,8 +92,9 @@ These hold for every line of Rust, with no skill loaded:
   the *why*, rather than inlining them.
 - **Never discard a result with `let _ = …` in production code.** Handle it:
   `?`, `match`, `if let Err(error) = …` with a log, or explicit control flow.
-- `Snafu` in libraries, `eyre` at binary edges; `tracing` for logs
-  (`rust-errors`).
+- `thiserror` in libraries, `eyre` at binary edges; `tracing` for logs
+  (`rust-errors`). A variant takes a lower error with `#[from]` or, when it
+  carries a fact of its own, is built with `map_err`. No `context` method.
 - **Every binary MUST die promptly on SIGINT/SIGTERM, whatever it is doing**
   — needing SIGKILL is a BUG (`rust-async-lifecycle`).
 - The architecture in brief lives in [ARCHITECTURE.md](./ARCHITECTURE.md),
