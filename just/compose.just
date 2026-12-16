@@ -11,7 +11,7 @@ compose := justfile_directory() / "stack/compose"
 # default names the default stack: the wrapper resolves a context named
 # like the base file's `name:` to the default stack itself.
 # TEMPLATE: keep the fallback in sync with the `name:` in compose.yml.
-compose_context := env_var_or_default("COMPOSE_CONTEXT", "projname")
+compose_context := env("COMPOSE_CONTEXT", "projname")
 
 # The public recipes take no arguments, so they stay chainable — `just up
 # bind` runs two recipes, and an optional parameter would swallow the second
