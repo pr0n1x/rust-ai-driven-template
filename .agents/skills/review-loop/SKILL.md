@@ -124,7 +124,8 @@ without asking, and both work in the one worktree that has it checked out:
   `task/<change>/review`, in its own worktree (`just task-worktree <change>
   review`), started from the tip that holds the work. Nothing the loop
   writes lands on the base branch; integrating the fix branch afterwards
-  is the user's call.
+  is the user's call, and it lands squashed (see "Landing on a base
+  branch").
 
 The work under review is committed before the loop starts. Uncommitted
 work on a base branch is the user's commit to make: ask.
@@ -211,6 +212,34 @@ it got, by entry id, and the branch that holds the commits.
 **In Codex.** End the turn with one line quoting the `Next` you wrote.
 Claude is watching the log; nothing is sent.
 
+## Landing on a base branch
+
+The loop's commits — the start, every review, every fix, every answer —
+are its working record, and **they are squashed into one commit before
+they land on a base branch**. A base branch gets one commit per review;
+the turn-by-turn history stays in the review log that commit holds.
+
+Landing is the user's call. Once the last `Next` is `nobody (clean)` and
+the user has said to land it:
+
+1. In the loop's worktree, squash everything the loop wrote into one
+   commit on the tip of the base branch: `git reset --soft <base branch>`
+   and one commit. A loop that ran on a task branch beside the work
+   squashes only its own commits, from the `start` entry's on.
+2. The subject says whose review it was and what came of it —
+   `Review <change> with Codex: three findings fixed`, `… : no
+   findings` — and the body says in a sentence each what was fixed.
+3. Check that the squashed commit's tree is the tree of the tip the
+   reviewer closed: the squash changes history, never content.
+4. Fast-forward the base branch to it (`git merge --ff-only`). Reviews
+   that stacked on one another land in the order they ran, each squashed
+   on the one before.
+
+A `Commit` field in the log names a commit of the loop's branch, which the
+squash drops from the base branch's history; what the fix did is in the
+entry's own text. A review that ends with `Next: user: …` is not landed
+until the question is settled and the loop closed.
+
 ## Limits
 
 - The loop runs until no finding is open or the user's decision is
@@ -221,4 +250,5 @@ Claude is watching the log; nothing is sent.
   reason or the finding goes to the user; nobody argues a second time.
 - Neither agent widens the scope: the reviewer reviews `Scope`, the author
   fixes findings.
-- Nothing is pushed, and nothing is committed on a base branch.
+- Nothing is pushed, and nothing is committed on a base branch. What
+  lands there afterwards is the one squashed commit.
