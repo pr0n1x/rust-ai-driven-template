@@ -1,9 +1,9 @@
 ---
-name: review-loop
+name: xreview-claudex
 description: Review of one agent's work by the other harness (Claude Code and Codex), run as an autonomous loop of review, fix and re-review through one committed, append-only review log, every turn its own commit. Use when the user asks for a Codex review of Claude's work or a Claude review of Codex's work, asks to continue or re-check such a review, or when a queued message or a change's `review-log.md` says it is your turn.
 ---
 
-# Review loop
+# xreview-claudex
 
 Two agents in two harnesses take turns on one log. The log is the whole
 state of the review: who moves next, what was found, what was answered.
@@ -190,7 +190,7 @@ After the turn's commit, with the working tree clean:
 
 ```bash
 codex queue --thread "<Codex-Thread>" --resume \
-  --message "review-loop: your turn on <change>. Load the review-loop skill and work in <absolute path of the worktree>"
+  --message "xreview-claudex: your turn on <change>. Load the xreview-claudex skill and work in <absolute path of the worktree>"
 ```
 
 Wait in the background (the Monitor tool, or a background command) until

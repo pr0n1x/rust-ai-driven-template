@@ -54,7 +54,7 @@ Rust (Tokio); docker compose, driven through
   is the one loaded. Provider-owned skills must never be symlinked between agents.
 
 - A review of one agent's work by the other harness runs through the
-  `review-loop` skill: Claude Code and Codex take turns appending to the
+  `xreview-claudex` skill: Claude Code and Codex take turns appending to the
   change's review log, `review-log.md` beside its `decision-log.md`, which
   holds the findings and the answers and names whose move it is. Each turn
   is a commit on a task branch, so the history reads work → review → fix →
