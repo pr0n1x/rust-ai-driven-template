@@ -150,9 +150,11 @@ Read the matching guide from `agents/` before working in its area:
   approved by the user.** Never commit on your own initiative — not after
   finishing a change, not "to checkpoint", not because a task looks done.
   Stage and propose, then wait for the user to say so; on a task branch in
-  a worktree an agent commits freely. Whether a change is finished is read
-  from its folder under `openspec/changes/`, never from a commit message —
-  partial work may land on a base branch as long as nothing breaks.
+  a worktree an agent commits freely. A completed change merged into
+  `main`, `master` or `develop` is considered archived. Verify completion
+  from its tasks and required checks, and integration from Git history;
+  folder location alone does not determine its status. Partial work may
+  land on a base branch as long as nothing breaks and remains in progress.
   History on a base branch is linear:
   rebase and fast-forward, never a merge commit. The full rules are in
   [agents/task-workflow.md](./agents/task-workflow.md).

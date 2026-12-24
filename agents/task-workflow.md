@@ -19,8 +19,8 @@ every state, and its branches and worktrees are named after it.
 | state | how it is recognised | meaning |
 |---|---|---|
 | backlog | the change has no `tasks.md` (`openspec list` shows `No tasks`) | captured, not yet specified — a title and the reason are enough; a design change's child also has its proposal and design |
-| in work | the change has a `tasks.md` | specified and being worked on |
-| archive | `openspec/changes/archive/YYYY-MM-DD-<change>/` | merged into the base branch, its requirements folded into `openspec/specs/` |
+| in work | the change has a `tasks.md` and is not both complete and merged | specified, with work or integration still pending |
+| archive | the change is complete and merged into `main`, `master` or `develop` | finished; its requirements and artifacts are maintained through archive housekeeping |
 
 - Capturing an idea is `openspec new change <change> --description
   "<reason>"`, committed on the base branch like any other change — the
@@ -60,13 +60,17 @@ every state, and its branches and worktrees are named after it.
   `skip_specs: true` in its `.openspec.yaml`. Specs are written for what
   a change touches; nothing is back-filled for code that is not changing.
 - A follow-up or a fix is a new change; its proposal links the parent.
-- **Archiving is the task's final commit**: `/opsx:archive <change>`
-  (`openspec archive <change> --yes`) on the base branch, once the tasks are
-  done and the user has reviewed the work. A change still under
-  `openspec/changes/` is not finished, whatever the code says — and that
-  folder is the only marker of unfinished work; the commits carry none.
-  Changes are archived one at a time, which is where two changes that
-  touched the same requirement get reconciled.
+- **A completed change merged into `main`, `master` or `develop` is
+  considered archived.** Verify completion from its tasks and required
+  checks, and integration from Git history. A folder still under
+  `openspec/changes/` does not keep completed, merged work active.
+  Run `/opsx:archive <change>` (`openspec archive <change> --yes`) on the
+  base branch as integration housekeeping: fold its requirement deltas into
+  `openspec/specs/` and move its artifacts to
+  `openspec/changes/archive/YYYY-MM-DD-<change>/`. Handle changes one at a
+  time so overlapping requirements are reconciled. This is not a second
+  completion decision; base-branch commits still require user approval.
+  Merging partial work does not archive a change.
 
 ### The OpenSpec tooling
 
@@ -165,10 +169,11 @@ What a design change does not deliver:
   writes no doc; a doc of an unbuilt component is removed, not kept as a
   design.
 
-**The archive is never a working document.** A design change is archived
-like any change — after the user's review, as its final commit, before
-its first child's phase opens — and only when every section of its
-design has a home above; the map in its `design.md` is what is checked.
+**The archive is never a working document.** A completed design change is
+considered archived when merged into a base branch, like any change.
+Finish its archive housekeeping before its first child's phase opens.
+Completion requires every section of its design to have a home above;
+the map in its `design.md` is what is checked.
 What stays behind in the archive is history: the reasoning in the log.
 Nothing a later change needs in order to be designed or built may have
 its only copy there. A question that reopens after archiving is a new
@@ -214,9 +219,12 @@ their current commits have already landed.
 
 ## Commits
 
-Whether a change is finished is read from OpenSpec — its folder is still
-under `openspec/changes/` — never from its commits. Partial work may land
-on a base branch, `main` included, as long as it breaks nothing: `just p`
+Completion is established from the change's tasks and required checks,
+and integration from Git history. A completed change merged into `main`,
+`master` or `develop` is considered archived, even if its archive
+housekeeping is pending. A commit message or folder location alone does
+not establish completion. Partial work may land on a base branch, `main`
+included, as long as it breaks nothing: `just p`
 green, and what is incomplete is inert until a later commit completes it.
 There is no commit prefix for unfinished work and no later rewrite of
 history to remove one.

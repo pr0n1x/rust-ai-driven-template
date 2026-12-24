@@ -69,4 +69,4 @@ operations:
       - Load the Rust skill that matches the code being written (AGENTS.md, "Rust skills").
   archive:
     guidance:
-      - Archive only on a base branch, as part of the task's final commit after the user's review.
+      - A completed change merged into main, master or develop is considered archived. Finish requirement synchronization and artifact relocation on the base branch as integration housekeeping; a remaining change folder does not keep completed, merged work active. Base-branch commits still require user approval.
