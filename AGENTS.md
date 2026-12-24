@@ -146,19 +146,20 @@ Read the matching guide from `agents/` before working in its area:
 
 ## Git & commits
 
-- **Every commit on a base branch (`main`/`develop`) must be explicitly
-  approved by the user.** Never commit on your own initiative — not after
-  finishing a change, not "to checkpoint", not because a task looks done.
-  Stage and propose, then wait for the user to say so; on a task branch in
-  a worktree an agent commits freely. A completed change merged into
-  `main`, `master` or `develop` is considered archived. Verify completion
-  from its tasks and required checks, and integration from Git history;
-  folder location alone does not determine its status. Partial work may
-  land on a base branch as long as nothing breaks and remains in progress.
-  History on a base branch is linear:
-  rebase and fast-forward, never a merge commit. The full rules are in
-  [agents/task-workflow.md](./agents/task-workflow.md).
-- Don't auto-commit/push; ask first. Never force-push, never `--no-verify`.
+- **A completed task in its own branch/worktree may be integrated into
+  `develop` without another approval: rebase onto current `develop`, squash
+  its unlanded work into one commit, run `just p`, then fast-forward.**
+  Completion is verified against the specified task/subtask scope and required
+  checks. Direct commits on `develop`, unfinished work, and every advance of
+  `main`/`master` still require explicit user approval. Task-branch commits
+  remain autonomous. Published base history is never rewritten.
+  A completed change merged into `main`, `master` or `develop` is considered
+  archived; a completed subtask does not archive its unfinished parent.
+  Verify integration from Git history and remove completed task worktrees and
+  branches. History stays linear; never create a merge commit. The full rules
+  are in [agents/task-workflow.md](./agents/task-workflow.md).
+- Pushes and deployments require explicit user authorization. Never force-push
+  or use `--no-verify`.
 - `main` only moves onto a commit the user has signed; commits on `develop`
   and on task branches are unsigned. Signing is the user's act — never pass
   `-S`, never work around the guard hook (`.githooks/reference-transaction`,

@@ -69,7 +69,7 @@ every state, and its branches and worktrees are named after it.
   `openspec/specs/` and move its artifacts to
   `openspec/changes/archive/YYYY-MM-DD-<change>/`. Handle changes one at a
   time so overlapping requirements are reconciled. This is not a second
-  completion decision; base-branch commits still require user approval.
+  completion decision; the base-branch integration rules below still apply.
   Merging partial work does not archive a change.
 
 ### The OpenSpec tooling
@@ -231,11 +231,20 @@ history to remove one.
 
 **On a base branch** (`main`/`master`/`develop`):
 
-- **Every commit is explicitly approved by the user.** Never commit on your
-  own initiative — not after finishing a change, not "to checkpoint", not
-  because a task looks done. Stage and propose, then wait for the go-ahead.
-  The subject describes what the commit does; it says nothing about the
-  state of the change.
+- **A completed task from its own branch and worktree may land on `develop`
+  without another user approval, after squashing it into one commit.** Verify
+  completion against its specified task or subtask scope and required checks.
+  Rebase its unlanded work onto current `develop`, resolve conflicts, squash
+  that work into one meaningful commit, and run `just p` on the final result.
+  Fast-forward `develop` with `git merge --ff-only`; verify integration and
+  perform completed-task cleanup. Already landed history is never rewritten.
+  A completed subtask may land while its parent change remains in progress;
+  that does not archive the unfinished parent.
+- **Direct commits on `develop`, integration of unfinished work, and every
+  advance of `main`/`master` still require explicit user approval.** Stage
+  and propose, then wait for the go-ahead. The completed-task exception is
+  not permission for checkpoints or unrelated changes on a base branch.
+  Commit subjects describe what the change does.
 - History is linear. The orchestrator integrates a task branch by rebasing
   it onto the tip of the base branch (or of the task-level branch) and
   fast-forwarding (`git merge --ff-only`) — never a merge commit. Published

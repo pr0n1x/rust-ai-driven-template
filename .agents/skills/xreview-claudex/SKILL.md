@@ -124,8 +124,8 @@ without asking, and both work in the one worktree that has it checked out:
   `task/<change>/review`, in its own worktree (`just task-worktree <change>
   review`), started from the tip that holds the work. Nothing the loop
   writes lands on the base branch; integrating the fix branch afterwards
-  is the user's call, and it lands squashed (see "Landing on a base
-  branch").
+  follows the task-workflow approval rules and lands squashed (see
+  "Landing on a base branch").
 
 The work under review is committed before the loop starts. Uncommitted
 work on a base branch is the user's commit to make: ask.
@@ -219,8 +219,11 @@ are its working record, and **they are squashed into one commit before
 they land on a base branch**. A base branch gets one commit per review;
 the turn-by-turn history stays in the review log that commit holds.
 
-Landing is the user's call. Once the last `Next` is `nobody (clean)` and
-the user has said to land it:
+Landing follows [task-workflow](../../../agents/task-workflow.md): a clean,
+completed task or review-fix branch may land squashed on `develop` without
+another approval; unfinished work and `main`/`master` still require approval.
+Once the last `Next` is `nobody (clean)`, the task's required checks pass, and
+landing is authorized under those rules:
 
 1. In the loop's worktree, squash everything the loop wrote into one
    commit on the tip of the base branch: `git reset --soft <base branch>`
