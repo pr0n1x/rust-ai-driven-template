@@ -205,6 +205,13 @@ until that is resolved — or the orchestrator opens the task-level branch
 `task/<change>/main` and continues there. **Which branch it is created from
 is the user's call**: ask before creating it.
 
+**Completed-task cleanup.** Once a task is complete and its work has been
+merged into a base branch (`main`, `master` or `develop`), remove its worktree
+and local task branch as part of integration cleanup. Verify that all work
+has landed and preserve any uncommitted changes or needed local files before
+removal. Keep worktrees and branches for tasks still in progress, even when
+their current commits have already landed.
+
 ## Commits
 
 Whether a change is finished is read from OpenSpec — its folder is still
