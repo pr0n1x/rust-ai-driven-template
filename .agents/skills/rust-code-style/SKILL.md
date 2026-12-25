@@ -65,6 +65,11 @@ trait Codec {
   its absence is deliberate.
 - Doc comments (`///`) say what an item is for and what the caller must
   know; `//!` at the top of a module says what the module owns.
+- **Document non-trivial test helpers, including private helpers.** Add a
+  short `///` description of the scenario or operation they encapsulate.
+  Mention significant side effects, waiting/cleanup guarantees and returned
+  evidence where needed to understand the caller. A short helper name is not
+  a substitute for this description; do not narrate the implementation.
 
 ## Signatures
 
